@@ -28,26 +28,22 @@ public:
     std::vector<std::vector<float>> tokenEmbeddings;
 
     // This is for debudding
-    bool debug = true; // this is like s switch runs once and then turns off, now this was ment to debug by printing.
+    bool debug = true; // this is like s switch runs once and then turns off, now this was ment to debug by printing
 
-    int *deviceXPrompt;
-    float *lookupDeviceOutPrompt = nullptr;
-    float *deviceEmbeddingsFinalPrompt = nullptr;
+    std::unique_ptr<Tensor<int>> deviceXPrompt;
+    std::unique_ptr<Tensor<float>> lookupDeviceOutPrompt;
+    std::unique_ptr<Tensor<float>> deviceEmbeddingsFinalPrompt;
 
-    // Initialize memory here, in a method that is frequently called is more costly.
-    unique_ptr<Tensor<float>> lookedUpEmbeddings;
-    float *hostEmbeddings;
-    float *deviceEmbeddings{};
-    float *deviceFinalEmbeddings{};
-    float *lookupDeviceOut{};
-    float *devicePositionalEncoding{};
+    std::unique_ptr<Tensor<float>> deviceEmbeddings;
+    std::unique_ptr<Tensor<float>> deviceFinalEmbeddings;
+    std::unique_ptr<Tensor<float>> lookupDeviceOut;
+    std::unique_ptr<Tensor<float>> devicePositionalEncoding;
 
     Embeddings(int d_model, int vocab_size, int seq_len, int batch_size, bool debug); // this batch size can very depending upon the use use;
-    ~Embeddings();
 
     void freePromptBuffers();
     float *forward(const Batch &currentBatch);
     float *forward(const int *prompt, int B, int prompt_seq_len);
-    [[nodiscard]] float *getFinalEmbeddingDevice() const{ return this->deviceFinalEmbeddings;}
-    [[nodiscard]] float *getEmbeddingParameterDevice() const{return deviceEmbeddings;}
+    [[nodiscard]] float *getFinalEmbeddingDevice() const{ return deviceFinalEmbeddings->get();}
+    [[nodiscard]] float *getEmbeddingParameterDevice() const{return deviceEmbeddings->get();}
 };

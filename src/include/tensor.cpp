@@ -62,7 +62,7 @@ Tensor<T> &Tensor<T>::NormalInit(float stdDev, float center)
 
     normal_distribution<float> gaussian(center, stdDev);
     // This single kernel launch will be complicated do here
-    // Its initliized once from a single instance so just create in CPU and
+    // Its initialized once from a single instance so just create in CPU and
     // then copy to GPU.
 
     T *tempCPU = nullptr;
@@ -94,4 +94,5 @@ Tensor<T> &Tensor<T>::NormalInit(float stdDev, float center)
 }
 
 template class Tensor<float>;
+template class Tensor<int>;
 // I am giving operator overloading a pause here for now
