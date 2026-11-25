@@ -29,7 +29,7 @@ private:
 public:
     vector<int> shape;
     Location location;
-    int N = 1;
+    size_t N = 1;
 
     explicit Tensor(const vector<int> &shape, Location location, bool zero_init = false);
     Tensor(const Tensor &) = delete;
@@ -39,10 +39,11 @@ public:
     T *get();
 
     // The owner must stay alive while its pointer is being used.
-    operator T *() &
+    explicit operator T *() &
     {
         return tensor;
     }
-    operator T *() && = delete;
+
+    explicit operator T *() && = delete;
     ~Tensor();
 };

@@ -5,8 +5,10 @@
 #ifndef CHARACTER_TRANSFORMER_UNORDERED_MAP_H
 #define CHARACTER_TRANSFORMER_UNORDERED_MAP_H
 
+template <typename T>
+class OrderedDict {
+    public:
 
-class unordered_map {
 };
 
 

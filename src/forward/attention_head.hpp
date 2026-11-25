@@ -394,7 +394,7 @@ public:
         K = key->reshapeHead();
         V = value->reshapeHead();
 
-        // release one weight to check what's happenning here.
+        // release one weight to check what's happening here.
         // weights are generated equally right
 
         if (debug)
@@ -479,7 +479,7 @@ public:
      * @attention forward()
      * @brief Forward pass to train
      *
-     * @warning Used to train as this uses buffers initllized from the consturcotr.
+     * @warning Used to train as this uses buffers initialized from the constructor.
      *
      * @param`currentBatch, object Batch from data loader.
      * @return final (B,T,C) tensor
@@ -490,12 +490,6 @@ public:
             releaseBin(currentBatch.x, "batch.bin", batch_size * seq_len);
 
         float *x = embeddings->forward(currentBatch);
-        // utils->printFlatArray3D(x, batch_size, seq_len, d_model, false, "device");
-
-        //  utils->printFlatArray2D(currentBatch.x, batch_size, seq_len, "device");
-
-        // std::cout << "Getter address (attn head): "
-        //           << static_cast<void *>(deviceX) << '\n';
 
         // utils->printFlatArray2D(deviceX, batch_size, seq_len, "device");
 
@@ -616,7 +610,7 @@ public:
         return promptResidualOut;
     }
 
-    AttentionParams attentionParamaters; // just the reference so stack allocation is fine
+    AttentionParams attentionParameters; // just the reference so stack allocation is fine
 
     AttentionParams getParamaters()
     {

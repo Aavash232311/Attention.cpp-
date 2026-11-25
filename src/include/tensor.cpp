@@ -24,7 +24,7 @@ Tensor<T>::Tensor(const vector<int> &shape, Location location, bool zero_init)
     }
     else
     {
-        tensor = (T *)malloc(count * sizeof(T));
+        tensor = static_cast<T *>(malloc(count * sizeof(T)));
         if (zero_init)
         {
             for (size_t i = 0; i < count; ++i)
@@ -56,7 +56,7 @@ T *Tensor<T>::get()
 }
 
 template <typename T>
-Tensor<T> &Tensor<T>::NormalInit(float stdDev, float center)
+Tensor<T> &Tensor<T>::NormalInit(const float stdDev, const float center)
 {
     std::mt19937 gen(1234);
 
@@ -68,7 +68,7 @@ Tensor<T> &Tensor<T>::NormalInit(float stdDev, float center)
     T *tempCPU = nullptr;
     if (location == DEVICE)
     {
-        tempCPU = (T *)malloc(N * sizeof(T));
+        tempCPU = static_cast<T *>(malloc(N * sizeof(T)));
     }
 
     for (size_t i = 0; i < N; ++i)
