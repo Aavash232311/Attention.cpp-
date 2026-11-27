@@ -7,6 +7,7 @@
 #include "include/utils.hpp"
 #include "include/cache_out.hpp"
 #include "forward/interface.hpp"
+#include "GPT_Structure /unordered_map.hpp"
 #include "include/data_loader.hpp"
 
 
@@ -96,8 +97,8 @@ int main()
     //  // For this 12-character prompt, the position-wise next-character target is
     //  // "he cat sat o"; the final-position next character is 'o'.
     const std::string prompt = "the cat sat. the dog ran.";
-    model->train(epoch);
-    model->forward(prompt, charPool);
+    // model->train(epoch);
+    // model->forward(prompt, charPool);
 
     
     // helper->inspect();
@@ -110,6 +111,12 @@ int main()
     tensor.NormalInit();
     
     // utils->printFlatArray3D<float>(tensor, 2, 3, 4, false, "device");
+    OrderedDict<string, int> dict(2);
+    dict.put("abc", 123);
+    dict.put("abcd", 1234);
+    dict.put("abcde", 1235);
+
+    dict.printMap();
 
     if (!(debug))
     {

@@ -5,10 +5,49 @@
 #ifndef CHARACTER_TRANSFORMER_UNORDERED_MAP_H
 #define CHARACTER_TRANSFORMER_UNORDERED_MAP_H
 
-template <typename T>
+
+#include <list>
+#include <functional>
+
+
+using namespace std;
+
+template <typename T, typename U>
+class Node {
+
+public:
+    T key;
+    U value;
+    int hash;
+
+    Node(T key, U value, int hash) {
+        this->key = key;
+        this->value = value;
+        this->hash = hash;
+    };
+};
+
+
+template <typename T, typename U>
 class OrderedDict {
     public:
+    int capacity;
+    int entries = 0;
+    const float LOAD_FACTOR = 0.75f;
+    // manage collision in a bucket
+    list<Node<T,U>*> *mapArray = nullptr;
+    list<Node<T,U>*> *bucket = nullptr;
 
+    explicit OrderedDict(int capacity);
+    ~OrderedDict();
+
+    void put(T key, U value);
+    Node<T,U>* get(T key);
+    void printNode(Node<T,U>* node);
+    void printMap();
+
+private:
+    void resize();
 };
 
 
