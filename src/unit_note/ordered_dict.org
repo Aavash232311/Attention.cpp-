@@ -93,6 +93,56 @@ With well-distributed hashes, lookup takes O(1) on average. If every
 key lands in the same slot, lookup can take O(n). Printing takes O(n)
 because it visits every entry.
 
+* Walk through a hash collision
+
+Suppose the table has four slots. To make the math easy to follow, use
+the example hashes below. The values from =std::hash= can differ.
+
+| Inserted key | Value | Example hash | Slot (hash % 4) |
+|--------------+-------+--------------+-----------------|
+| d            |     4 |            5 |               1 |
+| b            |     2 |            2 |               2 |
+| a            |     1 |            9 |               1 |
+
+=d= and =a= collide because hashes 5 and 9 both select slot 1.
+Each slot is a linked list of node pointers, so slot 1 can hold both
+entries. The insertion-order list links the same nodes in a different
+sequence. Each arrow shows the next entry in that list.
+
+#+CAPTION: Hash-slot chains and the insertion-order list after inserting d, b, and a.
+[[file:ordered_dict_collision.png]]
+
+The same structure in plain text follows.
+
+#+begin_example
+Hash slots (mapArray)             Node IDs and contents
+  [0] -> empty                      D = { key: d, value: 4, hash: 5 }
+  [1] -> D -> A -> end              B = { key: b, value: 2, hash: 2 }
+  [2] -> B -> end                   A = { key: a, value: 1, hash: 9 }
+  [3] -> empty
+
+Insertion-order list (bucket)
+         D -> B -> A -> end
+#+end_example
+
+Every =D= in the diagram refers to the same node. The two lists each
+hold a pointer to it. The same applies to =B= and =A=.
+
+1. =get("a")= computes the example hash =9= and selects slot =1=.
+2. It compares ="a"= with the first node's key, ="d"=, and follows the
+   list to the next entry.
+3. The next key is ="a"=, so =get()= returns =1=.
+4. =printMap()= walks the insertion-order list and visits =d=, =b=, =a=.
+   The collision in slot 1 has no effect on that sequence.
+
+The simplified output below shows the lookup result and traversal order.
+The actual =printMap()= also prints each entry’s hash.
+
+#+begin_example
+get("a")   -> 1
+printMap() -> d 4, b 2, a 1
+#+end_example
+
 * Store a tensor under a layer name
 
 The same dictionary can associate a layer name with an existing tensor,
