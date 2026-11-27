@@ -38,7 +38,7 @@ class OrderedDict {
     list<Node<T,U>*> *mapArray = nullptr;
     list<Node<T,U>*> *bucket = nullptr;
 
-    explicit OrderedDict(int capacity);
+    explicit OrderedDict(int capacity = 4);
     ~OrderedDict();
 
     void put(T key, U value);

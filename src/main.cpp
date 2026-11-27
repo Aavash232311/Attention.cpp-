@@ -118,6 +118,9 @@ int main()
 
     dict.printMap();
 
+    OrderedDict<string, Tensor<float>*> network(2);
+    network.put("layer_norm", &tensor);
+    network.printMap();
     if (!(debug))
     {
         std::cout << "Total time C++ execution (with sync overhead): " << duration.count() << " ms\n";

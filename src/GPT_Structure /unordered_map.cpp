@@ -6,6 +6,8 @@
 
 #include <iostream>
 
+#include "../include/tensor.hpp"
+
 
 template <typename T, typename U>
 OrderedDict<T, U>::OrderedDict(const int capacity) : capacity(capacity) {
@@ -99,3 +101,5 @@ Node<T, U>* OrderedDict<T, U>::get(T key) {
 }
 
 template class OrderedDict<std::string, int>;
+template class OrderedDict<std::string, Tensor<float>*>;
+template class OrderedDict<std::string, Tensor<int>*>;
