@@ -118,8 +118,10 @@ int main()
 
     dict.printMap();
 
-    OrderedDict<string, Tensor<float>*> network(2);
+    OrderedDict<string, Tensor<float>*> network{};
     network.put("layer_norm", &tensor);
+    auto* net = network.get("layer_norm");
+    utils->printFlatArray3D<float>(net->get(), 2, 3, 4, false, "device");
     network.printMap();
     if (!(debug))
     {

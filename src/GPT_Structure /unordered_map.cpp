@@ -3,9 +3,7 @@
 //
 
 #include "unordered_map.hpp"
-
 #include <iostream>
-
 #include "../include/tensor.hpp"
 
 
@@ -80,13 +78,13 @@ void OrderedDict<T, U>::printMap() {
 
 
 template <typename T, typename U>
-Node<T, U>* OrderedDict<T, U>::get(T key) {
+U OrderedDict<T, U>::get(T key) {
     const int h = hash<T>{}(key);
     const int index = ((h % capacity) + capacity) % capacity;
 
     list<Node<T, U>*>& bucketList = this->mapArray[index];
     if (bucketList.empty()) {
-        return nullptr;
+        throw runtime_error("invalid key");
     }
 
     // if the list is not empty then
@@ -94,10 +92,10 @@ Node<T, U>* OrderedDict<T, U>::get(T key) {
     // if there is no hash collision then complexity is O(1)
     for (Node<T,U>* node : bucketList) {
         if (node->key == key) {
-            return node;
+            return node->value;
         }
     }
-    return nullptr;
+    throw runtime_error("invalid key");
 }
 
 template class OrderedDict<std::string, int>;

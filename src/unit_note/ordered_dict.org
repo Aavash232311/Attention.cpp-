@@ -1,0 +1,116 @@
+#+TITLE: OrderedDict in Python and C++
+
+* Start with Python
+
+A dictionary pairs a key with a value. For example, the key ="b"= maps
+to the value =2=. Insertion order is the sequence in which keys were
+first added.
+
+This example comes from the class screenshot. Both dictionaries contain
+the same pairs, added in different orders.
+
+#+begin_src python
+from collections import OrderedDict
+
+print("dict")
+d = {}
+d['a'] = 1
+d['b'] = 2
+d['c'] = 3
+d['d'] = 4
+for key, val in d.items():
+    print(key, val)
+
+print("ordered dict")
+od = OrderedDict()
+od['d'] = 4
+od['b'] = 2
+od['a'] = 1
+od['c'] = 3
+for key, val in od.items():
+    print(key, val)
+#+end_src
+
+#+RESULTS:
+: dict
+: a 1
+: b 2
+: c 3
+: d 4
+: ordered dict
+: d 4
+: b 2
+: a 1
+: c 3
+
+In Python 3.7 and later, both =dict= and =OrderedDict= preserve insertion
+order. The second loop prints =d= first because that key went in first.
+Using the same insertion sequence in both examples produces the same
+order. Python's =OrderedDict= also provides operations that explicitly
+move an entry, such as =move_to_end()=.
+
+* Do the same thing in C++
+
+#+begin_src cpp
+OrderedDict<std::string, int> numbers(2);
+numbers.put("d", 4);
+numbers.put("b", 2);
+numbers.put("a", 1);
+numbers.put("c", 3);
+
+std::cout << numbers.get("b") << '\n'; // 2
+numbers.printMap();                    // Keys appear as d, b, a, c
+#+end_src
+
+The template arguments specify the key and value types. Here the key is
+a =std::string= and the value is an =int=. The constructor argument =2=
+sets the starting number of hash slots. The dictionary can grow past
+two entries. In this implementation, =get()= throws
+=std::runtime_error= if the key is missing. Use distinct keys in this
+example because the current =put()= appends a new node on repeated keys,
+while assigning to an existing key in Python updates its value.
+
+* How the dictionary remembers the order
+
+Each node holds a key, a value, and the computed hash. The implementation
+keeps pointers to the same node in two places.
+
+- =mapArray= is the hash table. A hash turns the key into a number, and
+  the code uses that number to pick a slot. When several keys land in the
+  same slot, they share a list. =get()= checks keys in that list until it
+  finds a match.
+- =bucket= is the insertion-order list despite its name. =put()= appends
+  each new node to this list. =printMap()= walks it from front to back,
+  the same order you see when looping over =od.items()= above.
+
+The load factor is the entry count divided by the number of slots.
+When it exceeds 0.75, the hash table doubles in size and redistributes
+the nodes. For example, inserting the second entry into a table that
+starts with two slots triggers a resize to four slots. The insertion
+list still has the nodes in the order they arrived.
+
+With well-distributed hashes, lookup takes O(1) on average. If every
+key lands in the same slot, lookup can take O(n). Printing takes O(n)
+because it visits every entry.
+
+* Store a tensor under a layer name
+
+The same dictionary can associate a layer name with an existing tensor,
+as in [[file:../main.cpp][main.cpp]].
+
+#+begin_src cpp
+Tensor<float> tensor(std::vector<int>{2, 3, 4}, DEVICE, true);
+OrderedDict<std::string, Tensor<float>*> network;
+network.put("layer_norm", &tensor);
+
+auto* net = network.get("layer_norm"); // Tensor<float>* pointing to tensor
+float* deviceData = net->get();        // Address of the CUDA data buffer
+#+end_src
+
+=&tensor= takes the address of the tensor. The dictionary stores that
+address in memory, and =network.get("layer_norm")= returns it directly.
+The tensor must stay alive for as long as you use the pointer. Calling
+=net->get()= accesses the underlying buffer address. Because this tensor
+uses =DEVICE=, use a CUDA-aware helper to read its data from host code.
+
+The implementation lives in [[file:../GPT_Structure%20/unordered_map.cpp][unordered_map.cpp]].

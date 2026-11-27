@@ -42,7 +42,7 @@ class OrderedDict {
     ~OrderedDict();
 
     void put(T key, U value);
-    Node<T,U>* get(T key);
+    U get(T key);
     void printNode(Node<T,U>* node);
     void printMap();
 
