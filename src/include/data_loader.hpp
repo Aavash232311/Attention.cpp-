@@ -16,7 +16,7 @@ class EncoderText
     std::vector<char> fileAsChar;
 
 public:
-    void loadTextChunk(std::string &path);
+    void loadTextChunk(const std::string &path);
     [[nodiscard]] const std::vector<char> &getFileAsChar() const {return fileAsChar;}
 
 };
@@ -35,7 +35,7 @@ struct Batch
     int height;
     int width;
 
-    bool empty() const { return x == nullptr && y == nullptr; }
+    [[nodiscard]] bool empty() const { return x == nullptr && y == nullptr; }
 };
 
 // For this transformer our goal is to learn things so we will create a simple data loader, and feed it with toy data.
@@ -59,7 +59,7 @@ public:
 
     vector<Batch> &getBatches(){ return batches;}
 
-    void inspectData();
+    void inspectData() const;
 
     ~DataLoader();
 };

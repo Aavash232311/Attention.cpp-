@@ -66,7 +66,7 @@ int main()
 
     int vocab_size = helper->vocab_size();
 
-    releaseHyperParamaters(
+    releaseHyperParameters(
         d_model,
         vocab_size,
         batch_size,

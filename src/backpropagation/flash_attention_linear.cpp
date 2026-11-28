@@ -110,8 +110,8 @@ void FlashAttentionLinear::copyWeightQKVtoDevice() {
             model_params.attention_head.mean_cache,
             model_params.attention_head.std_dev_cache,
             model_params.attention_head.gamma,
-            model_params.dgamma,
-            model_params.debeta,
+            model_params.d_gamma,
+            model_params.d_beta,
             batch_size,
             seq_len,
             d_model);

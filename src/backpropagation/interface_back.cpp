@@ -82,7 +82,7 @@ void AutoGradEngine::backprop(const FlashAttentionPointers &parameters) {
     dl_dz_upstream_gradient(
         parameters.y_actual, // Note:- these are on device
         parameters.y_predicted,
-        parameters.upsteram_out_softmax_ce, // delta
+        parameters.up_stream_out_softmax_ce, // delta
         batch_size,
         seq_len,
         vocab_size);
@@ -94,11 +94,11 @@ void AutoGradEngine::backprop(const FlashAttentionPointers &parameters) {
 
     linearBack->backward(
         parameters.final_attn_tensor,
-        model_params.upsteram_out_softmax_ce,
+        model_params.up_stream_out_softmax_ce,
         parameters.weight_lm_head,
         parameters.wt_lm_head_deice,
         parameters.xt_device,
-        parameters.dweight_lm_head,
+        parameters.d_weight_lm_head,
         parameters.dbias_lm_head_pred,
         parameters.dl_dh_output,
         true,

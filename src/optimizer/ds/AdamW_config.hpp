@@ -23,26 +23,26 @@ struct AdamWMemConfig
 {
 public:
     // For interface back. Ex: these are the local gradients
-    AdamWPhysics dl_dw;
-    AdamWPhysics dl_db;
+    AdamWPhysics dl_dw{};
+    AdamWPhysics dl_db{};
 
     // For attention head 
-    AdamWPhysics weight_output_proj;
-    AdamWPhysics bias_output_proj;
+    AdamWPhysics weight_output_proj{};
+    AdamWPhysics bias_output_proj{};
 
 
-    AdamWPhysics Ln_gamma;
-    AdamWPhysics Ln_beta;
+    AdamWPhysics Ln_gamma{};
+    AdamWPhysics Ln_beta{};
 
-    AdamWPhysics d_token_embedding;
+    AdamWPhysics d_token_embedding{};
 
-    AdamWPhysics d_weight_q;
-    AdamWPhysics d_weight_k;
-    AdamWPhysics d_weight_v;
+    AdamWPhysics d_weight_q{};
+    AdamWPhysics d_weight_k{};
+    AdamWPhysics d_weight_v{};
 
-    AdamWPhysics d_bias_q;
-    AdamWPhysics d_bias_k;
-    AdamWPhysics d_bias_v;
+    AdamWPhysics d_bias_q{};
+    AdamWPhysics d_bias_k{};
+    AdamWPhysics d_bias_v{};
 
     int batch_size;
     int seq_len;
@@ -50,16 +50,16 @@ public:
     int vocab_size;
     int num_heads;
 
-    int epochs;
+    int epochs{};
 
     int t = 1;
 
     AdamWMemConfig(
-        int batch_size,
-        int seq_len,
-        int d_model,
-        int vocab_size,
-        int num_heads
+        const int batch_size,
+        const int seq_len,
+        const int d_model,
+        const int vocab_size,
+        const int num_heads
     )
     {
         this->batch_size = batch_size;

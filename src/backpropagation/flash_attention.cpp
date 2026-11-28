@@ -52,7 +52,7 @@ void FlashAttention::opv_upstream_gradient(Tensor4 shape) {
     // Remember:- this does not changes the values just the way of writing it, its flat anyway.
     multiHeadG(
         model_params.upstream_grad_output_proj,   // (B, T, C)
-        model_params.Uncontact_G_Upstream, // (B, n_head, seq_len, head_dim)
+        model_params.Un_contact_G_Upstream, // (B, n_head, seq_len, head_dim)
         num_heads,
         head_dim,
         batch_size,
@@ -64,7 +64,7 @@ void FlashAttention::opv_upstream_gradient(Tensor4 shape) {
 
     dv(
         model_params.P_T_device_out,       // PT
-        model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
+        model_params.Un_contact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
         model_params.dV,                   // dv
         batch_size,                            // batch_size
         num_heads,                             // num_heads
@@ -74,7 +74,7 @@ void FlashAttention::opv_upstream_gradient(Tensor4 shape) {
 
     dp(
         model_params.V_T_device_out,       // VT
-        model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
+        model_params.Un_contact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
         model_params.dP,                   // dp
         batch_size,                            // batch_size
         num_heads,                             // num_heads

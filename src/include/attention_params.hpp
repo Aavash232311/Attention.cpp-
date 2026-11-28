@@ -47,7 +47,7 @@ struct AttentionParams
      * @note Expected shape (batch_size, seq_len, d_model)
      * @param DEVCIE_BUFFER_BTC location device
      */
-    float *DEVCIE_BUFFER_BTC;
+    float *DEVICE_BUFFER_BTC;
     /**
      * Scratch space for (B, H, T, D) tensors on the device.
      *
@@ -183,7 +183,7 @@ struct AttentionParams
      * @note Expected shape (d_model)
      * @param doutput_bias location device
      */
-    float *doutput_bias;
+    float *d_output_bias;
 
     /**
      * Bias of the query from attention head.
@@ -213,7 +213,7 @@ struct AttentionParams
      * @note Expected shape (batch_size, seq_len, d_model)
      * @param output_porjection_x location device
      */
-    float *output_porjection_x;
+    float *output_p_x;
 
     /**
      * For local gradient weight wt we need this for output project
@@ -230,5 +230,5 @@ struct AttentionParams
      * @note Expected shape (vocab_size, d_model)
      * @param device_embedding_paramaters location device
      */
-    float *device_embedding_paramaters;
+    float *device_embedding_parameters;
 };

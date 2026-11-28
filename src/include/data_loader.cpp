@@ -4,7 +4,7 @@
 #include "data_loader.hpp"
 
 
-void EncoderText::loadTextChunk(std::string &path) {
+void EncoderText::loadTextChunk(const std::string &path) {
     std::ifstream file(path);
 
     if (!file.is_open())
@@ -25,8 +25,8 @@ void EncoderText::loadTextChunk(std::string &path) {
 }
 
 void DataLoader::loadBatches() {
-    int total_samples = std::max(0, static_cast<int>(data.size()) - seq_len);
-    int totalIterations = total_samples / batch_size;
+    const int total_samples = std::max(0, static_cast<int>(data.size()) - seq_len);
+    const int totalIterations = total_samples / batch_size;
 
     int iterator = 0;
 
@@ -51,7 +51,7 @@ void DataLoader::loadBatches() {
 
             for (int k = 0; k < current_x.size(); ++k)
             {
-                int idx = (seq_len * j) + k;
+                const int idx = (seq_len * j) + k;
 
                 id_x[idx] = current_x[k];
                 id_y[idx] = current_y[k];
@@ -68,38 +68,38 @@ void DataLoader::loadBatches() {
         int *b_x;
         int *b_y;
 
-        cudaMalloc((void **)&b_x, batch_size * seq_len * sizeof(int));
-        cudaMalloc((void **)&b_y, batch_size * seq_len * sizeof(int));
+        cudaMalloc(reinterpret_cast<void **>(&b_x), batch_size * seq_len * sizeof(int));
+        cudaMalloc(reinterpret_cast<void **>(&b_y), batch_size * seq_len * sizeof(int));
 
         cudaMemcpy(b_x, strip_x, batch_size * seq_len * sizeof(int), cudaMemcpyDeviceToDevice);
         cudaMemcpy(b_y, strip_y, batch_size * seq_len * sizeof(int), cudaMemcpyDeviceToDevice);
 
-        batches.push_back(Batch{b_x, b_y, batch_size, seq_len});
+        batches.push_back(Batch{.x = b_x, .y = b_y, .height = batch_size, .width = seq_len});
 
         cudaFree(strip_x);
         cudaFree(strip_y);
     }
 }
 
-DataLoader::DataLoader(int batch_size, int seq_len, const std::vector<int> &data, Device device) :
+DataLoader::DataLoader(const int batch_size, const int seq_len, const std::vector<int> &data, const Device device) :
 batch_size(batch_size), seq_len(seq_len), data(data), device(device) {
     loadBatches();
 }
 
 
-void DataLoader::inspectData() {
-    for (size_t i = 0; i < batches.size(); ++i)
+void DataLoader::inspectData() const {
+    for (const auto & batche : batches)
     {
-        utils->printFlatArray2D(batches[i].x, batch_size, seq_len, "device");
+        utils->printFlatArray2D(batche.x, batch_size, seq_len, "device");
     }
 }
 
 DataLoader::~DataLoader() {
 
-    for (size_t i = 0; i < batches.size(); ++i)
+    for (const auto & batche : batches)
     {
-        int *x = batches[i].x;
-        int *y = batches[i].y;
+        int *x = batche.x;
+        int *y = batche.y;
 
         cudaFree(x);
         cudaFree(y);

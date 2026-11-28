@@ -3,12 +3,11 @@
 
 using namespace std;
 
-bool Helper::searchVocab(char c)
-{
+bool Helper::searchVocab(const char c) const {
     bool found = false;
-    for (int i = 0; i < vocab.size(); ++i)
+    for (const char i : vocab)
     {
-        if (vocab[i] == c)
+        if (i == c)
         {
             found = true;
             break;
@@ -18,21 +17,18 @@ bool Helper::searchVocab(char c)
     return found;
 }
 
-void Helper::populateVocab(std::vector<char> &encodingPool)
+void Helper::populateVocab(const std::vector<char> &encodingPool)
 {
-    for (int i = 0; i < encodingPool.size(); ++i)
+    for (char i : encodingPool)
     {
-        bool check = searchVocab(encodingPool[i]);
-
-        if (!(check))
+        if (const bool check = searchVocab(i); !(check))
         {
-            vocab.push_back(encodingPool[i]);
+            vocab.push_back(i);
         }
     }
 }
 
-int Helper::characterKeyLookup(char c)
-{
+int Helper::characterKeyLookup(const char c) const {
     for (int i = 0; i < vocab.size(); ++i)
     {
         if (vocab[i] == c)
@@ -43,10 +39,10 @@ int Helper::characterKeyLookup(char c)
     return -1; // not found
 }
 
-Helper::Helper(std::vector<char> encodingPool)
+Helper::Helper(const std::vector<char> &encodingPool)
 {
     populateVocab(encodingPool);
-    // okay so we have this array of characters based on their poistion first let's encode them.
+    // okay so we have this array of characters based on their position first let's encode them.
     encodingKeyPairs.resize(encodingPool.size()); // resize
 
     for (size_t i = 0; i < encodingPool.size(); i++)
@@ -57,24 +53,22 @@ Helper::Helper(std::vector<char> encodingPool)
     }
 }
 
-std::vector<int> Helper::getEncodedList()
-{
+std::vector<int> Helper::getEncodedList() const {
     std::vector<int> newList;
     newList.reserve(encodingKeyPairs.size());
 
-    for (size_t i = 0; i < encodingKeyPairs.size(); i++)
+    for (const auto & encodingKeyPair : encodingKeyPairs)
     {
-        for (const auto &pair : encodingKeyPairs[i])
+        for (const auto &[fst, snd] : encodingKeyPair)
         {
-            newList.push_back(pair.second);
+            newList.push_back(snd);
         }
     }
 
     return newList;
 }
 
-std::vector<int> Helper::encoder(std::string &input_text)
-{
+std::vector<int> Helper::encoder(const std::string &input_text) const {
     // let's iterate on what we have and we will check for the encoded dict.
     std::vector<int> indices;
     indices.reserve(input_text.length());
@@ -82,17 +76,17 @@ std::vector<int> Helper::encoder(std::string &input_text)
     for (size_t i = 0; i < input_text.length(); i++)
     {
         // let's just do a linear search here. It's just a encoder/decoder does not matter much.
-        char key = input_text[i];
+        const char key = input_text[i];
         bool found = false;
 
-        for (size_t j = 0; j < encodingKeyPairs.size(); j++)
+        for (const auto & encodingKeyPair : encodingKeyPairs)
         {
-            for (const auto &pair : encodingKeyPairs[j])
+            for (const auto &[fst, snd] : encodingKeyPair)
             {
-                if (pair.first == key)
+                if (fst == key)
                 {
                     found = true;
-                    indices.push_back(pair.second);
+                    indices.push_back(snd);
                     break;
                 }
             }
@@ -108,22 +102,21 @@ std::vector<int> Helper::encoder(std::string &input_text)
     return indices;
 }
 
-std::vector<char> Helper::decoder(std::vector<int> &indices)
-{
+std::vector<char> Helper::decoder(const std::vector<int> &indices) const {
     std::vector<char> decoded;
     decoded.reserve(indices.size());
-    for (size_t i = 0; i < indices.size(); i++)
+    for (const int indice : indices)
     {
         bool found = false;
         char key;
-        for (size_t j = 0; j < encodingKeyPairs.size(); j++)
+        for (const auto & encodingKeyPair : encodingKeyPairs)
         {
-            for (const auto &pair : encodingKeyPairs[j])
+            for (const auto &[fst, snd] : encodingKeyPair)
             {
-                if (pair.second == indices[i])
+                if (snd == indice)
                 {
                     found = true;
-                    key = pair.first;
+                    key = fst;
                     break;
                 }
             }
@@ -131,7 +124,7 @@ std::vector<char> Helper::decoder(std::vector<int> &indices)
                 break;
         }
 
-        // if should find as long as we feed it with soemthing in vocab
+        // if should find as long as we feed it with something in vocab
         // please never mind my skills in this lang this is my first time learning it.
         // I might do things in the wrong way!
 
@@ -145,17 +138,16 @@ std::vector<char> Helper::decoder(std::vector<int> &indices)
 
 void Helper::inspect()
 {
-    for (int i = 0; i < encodingKeyPairs.size(); ++i)
+    for (auto & encodingKeyPair : encodingKeyPairs)
     {
-        for (const auto &[key, value] : encodingKeyPairs[i])
+        for (const auto &[key, value] : encodingKeyPair)
         {
             std::cout << key << ": " << value << "\n";
         }
     }
 }
 
-char Helper::decodePosition(int index)
-{
+char Helper::decodePosition(const int index) const {
     if (index < 0 || index >= vocab.size())
     {
         throw std::out_of_range("Invalid vocabulary index");
@@ -164,8 +156,7 @@ char Helper::decodePosition(int index)
     return vocab[index];
 }
 
-int Helper::vocab_size()
-{
+size_t Helper::vocab_size() const {
     return vocab.size();
 }
 
@@ -173,9 +164,9 @@ ostream& operator<<(ostream& out, const Helper& helper)
 {
     std::vector<std::unordered_map<char, int>> paris = helper.encodingKeyPairs;
 
-    for (int i = 0; i < paris.size(); ++i)
+    for (auto & pari : paris)
     {
-        for (const auto &[key, value]: paris[i])
+        for (const auto &[key, value]: pari)
         {
             out << key << ": " << value << "\n";
         }

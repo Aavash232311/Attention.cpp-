@@ -1,5 +1,5 @@
 #pragma once
 struct SingleEmbeddings
 {
-    float *emebddings;
+    float *emb;
 };

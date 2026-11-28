@@ -345,7 +345,7 @@ AttentionParams Attention::getParams() const {
         .O = O->get(),
         .V = value_mat->get(),
 
-        .DEVCIE_BUFFER_BTC = BTC_device->get(),
+        .DEVICE_BUFFER_BTC = BTC_device->get(),
         .DEVICE_BUFFER_MULTIHEAD = softmax_qkv_out->get(),
 
         .Q_cache = Q_cache->get(),
@@ -367,14 +367,14 @@ AttentionParams Attention::getParams() const {
         .wo = outputProj->getWeightDevice(),
         .wo_bias = outputProj->getBiasDevice(),
 
-        .doutput_bias = d_output_bias->get(),
+        .d_output_bias = d_output_bias->get(),
 
         .bias_q = query->getBiasDevice(),
         .bias_k = key->getBiasDevice(),
         .bias_v = value->getBiasDevice(),
 
-        .output_porjection_x = output_projection_x->get(),
+        .output_p_x = output_projection_x->get(),
         .output_project_xt = output_project_xt->get(),
 
-        .device_embedding_paramaters = embeddings->getEmbeddingParameterDevice()};
+        .device_embedding_parameters = embeddings->getEmbeddingParameterDevice()};
 }

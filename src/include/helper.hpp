@@ -10,27 +10,27 @@ class Helper
 private:
     std::vector<char> vocab;
 
-    bool searchVocab(char c);
+    [[nodiscard]] bool searchVocab(char c) const;
 
-    void populateVocab(std::vector<char> &encodingPool);
+    void populateVocab(const std::vector<char> &encodingPool);
 
-    int characterKeyLookup(char c);
+    [[nodiscard]] int characterKeyLookup(char c) const;
 
 public:
-    Helper(std::vector<char> encodingPool);
+    explicit Helper(const std::vector<char> &encodingPool);
     // getter to get the encoding pool of everything that we plan to encode on.
-    std::vector<int> getEncodedList();
+    [[nodiscard]] std::vector<int> getEncodedList() const;
 
-    std::vector<int> encoder(std::string &input_text);
+    [[nodiscard]] std::vector<int> encoder(const std::string &input_text) const;
     // this works fine.
-    std::vector<char> decoder(std::vector<int> &indices);
+    [[nodiscard]] std::vector<char> decoder(const std::vector<int> &indices) const;
     std::vector<std::unordered_map<char, int>> encodingKeyPairs;
 
     void inspect();
 
-    char decodePosition(int index);
+    [[nodiscard]] char decodePosition(int index) const;
 
-    int vocab_size();
+    [[nodiscard]] size_t vocab_size() const;
 
     friend ostream &operator<<(ostream &, const Helper &helper);
 };

@@ -290,7 +290,7 @@ void AttentionInterface::train(const int epoch) {
                 modelParameters.y_actual = yHotEncodeDeviceOut->get();   // (B, T, vocab_size) from actual
                 modelParameters.y_predicted = DeviceSoftmaxBLout->get(); // (B, T, vocab_size) to predicted probability
 
-                modelParameters.upsteram_out_softmax_ce = upstream_softmax_ce->get();
+                modelParameters.up_stream_out_softmax_ce = upstream_softmax_ce->get();
 
                 modelParameters.final_attn_tensor = attn_head_out->get(); // (B, T, d_model) on device
                 modelParameters.xt_device = ht_device->get();
@@ -299,7 +299,7 @@ void AttentionInterface::train(const int epoch) {
 
                 // for dl_dw = delta h^T derived in flashback.md
 
-                modelParameters.dweight_lm_head = dl_dw_out_device->get();
+                modelParameters.d_weight_lm_head = dl_dw_out_device->get();
 
                 // these are just borrowed pointers
                 modelParameters.wt_lm_head_deice = w_out_d->get();
@@ -308,7 +308,7 @@ void AttentionInterface::train(const int epoch) {
                 modelParameters.V_T_device_out = V_T_device_out->get();
 
                 // G-DDR RAM
-                modelParameters.Uncontact_G_Upstream = Un_contact_G_Upstream->get();
+                modelParameters.Un_contact_G_Upstream = Un_contact_G_Upstream->get();
                 modelParameters.upstream_grad_output_proj = Contact_G_Upstream->get();
 
                 modelParameters.dV = dV->get();
@@ -347,8 +347,8 @@ void AttentionInterface::train(const int epoch) {
 
                 modelParameters.G_x_hat = G_x_hat->get(); // net G_hat from the derivation
 
-                modelParameters.debeta = delta_beta->get();
-                modelParameters.dgamma = delta_gamma->get();
+                modelParameters.d_beta = delta_beta->get();
+                modelParameters.d_gamma = delta_gamma->get();
 
                 // Transpose of weight of contact i.e output projection
                 modelParameters.WoT = WoT->get();

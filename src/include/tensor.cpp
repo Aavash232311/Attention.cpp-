@@ -10,7 +10,7 @@ static size_t sizeElem(const vector<int> &shape)
 }
 
 template <typename T>
-Tensor<T>::Tensor(const vector<int> &shape, Location location, bool zero_init)
+Tensor<T>::Tensor(const vector<int> &shape, const Location location, const bool zero_init)
     : shape(shape), location(location)
 {
     size_t count = sizeElem(shape);

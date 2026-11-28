@@ -13,7 +13,7 @@ using namespace std;
  *
  * @param N number of float required
  *
- * @warning Do not call this insde of each epoch
+ * @warning Do not call this inside of each epoch
  * @author Avash Lamichhane
  *
  */
@@ -23,10 +23,10 @@ public:
     float *m_d;
     float *v_d;
 
-    void init(int N)
+    void init(const int N)
     {
-        cudaMalloc((void **)&m_d, N * sizeof(float));
-        cudaMalloc((void **)&v_d, N * sizeof(float));
+        cudaMalloc(reinterpret_cast<void **>(&m_d), N * sizeof(float));
+        cudaMalloc(reinterpret_cast<void **>(&v_d), N * sizeof(float));
 
         cudaMemset(m_d, 0, N * sizeof(float));
         cudaMemset(v_d, 0, N * sizeof(float));

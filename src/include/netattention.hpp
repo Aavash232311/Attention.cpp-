@@ -4,7 +4,7 @@
 
 using namespace std;
 
-struct NetAttentionParamaters
+struct NetAttentionParameters
 {
     AttentionParams attention_head;
     LinearParams lm_head;
@@ -42,7 +42,7 @@ struct NetAttentionParamaters
      * @note Expected shape (batch_size, seq_len, vocab_size)
      * @param upsteram_out_softmax_ce location device
      */
-    float *upsteram_out_softmax_ce;
+    float *up_stream_out_softmax_ce;
 
     /**
      * LM head weights on the device, shape (C, vocab_size).
@@ -58,7 +58,7 @@ struct NetAttentionParamaters
      * @note Expected shape (d_model, vocab_size)
      * @param dweight_lm_head location device
      */
-    float *dweight_lm_head;
+    float *d_weight_lm_head;
 
     /**
      * x = attention(x)
@@ -89,7 +89,7 @@ struct NetAttentionParamaters
     float *wt_lm_head_deice;
 };
 
-struct FlashAttentionPointers : NetAttentionParamaters
+struct FlashAttentionPointers : NetAttentionParameters
 {
 
     /**
@@ -119,7 +119,7 @@ struct FlashAttentionPointers : NetAttentionParamaters
      * @note Expected shape (batch_size, num_heads, seq_len, head_dim)
      * @param Uncontact_G_Upstream location device
      */
-    float *Uncontact_G_Upstream;
+    float *Un_contact_G_Upstream;
 
     /**
      * @brief Upstream gradient from output projection
@@ -309,14 +309,14 @@ struct FlashAttentionPointers : NetAttentionParamaters
      * @note Expected shape (d_model)
      * @param debeta location device
      */
-    float *debeta;
+    float *d_beta;
     /**
      * LayerNorm scale gradient, one value per channel.
      *
      * @note Expected shape (d_model)
      * @param dgamma location device
      */
-    float *dgamma;
+    float *d_gamma;
 
     /**
      * @brief gradient of bias from lm head (dbias lm head)

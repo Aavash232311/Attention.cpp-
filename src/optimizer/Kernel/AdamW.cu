@@ -11,16 +11,16 @@
 
 __global__ void adamw_step(
     float *theta, // This is basically pointer to the device weight location
-    float *grad,  // A tensor threa and grad needs to be of same shape
+    const float *grad,  // A tensor threa and grad needs to be of same shape
     float *m,
     float *v,
-    float lr,
-    float beta1,
-    float beta2,
-    float eps,
-    float weight_decay,
-    int t, // How many times the oprimizer has been called, one per batch
-    int n)
+    const float lr,
+    const float beta1,
+    const float beta2,
+    const float eps,
+    const float weight_decay,
+    const int t, // How many times the optimizer has been called, one per batch
+    const int n)
 {
     // which_bloc * block_dim + offset_thread_idx,             i+= 256 * 128 block pass the total number of allocated threads
     for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x)

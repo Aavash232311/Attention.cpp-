@@ -14,7 +14,7 @@ using json = nlohmann::json;
     we can directly load the json here
 */
 
-struct Hyperparamaters
+struct Hyper_p
 {
     int d_model;
     int vocab_size;
@@ -24,9 +24,9 @@ struct Hyperparamaters
 };
 
 // why would we want to do something like this?
-// to load hyperparamaters in the seed that we are trying to initlize
+// to load hyperparameters in the seed that we are trying to initialize
 
-inline Hyperparamaters readHyperparameters()
+inline Hyper_p readHyperparameters()
 {
     std::string path = "./src/cache/config.json";
     std::ifstream file(path);
@@ -42,7 +42,7 @@ inline Hyperparamaters readHyperparameters()
         json data;
         file >> data;
 
-        Hyperparamaters paramaters = {
+        Hyper_p p = {
             data["d_model"],
             data["vocab_size"],
             data["seq_len"],
@@ -50,7 +50,7 @@ inline Hyperparamaters readHyperparameters()
             data["batch_size"]
         };
         
-        return paramaters;
+        return p;
     }
     catch (const std::exception& e)
     {

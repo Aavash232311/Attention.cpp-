@@ -21,7 +21,7 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage1() {
     // happens only one that that also for debugging so it should be fine.
     cudaMemcpy(host_y_actual, model_params.y_actual, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(ptr, model_params.y_predicted, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-    cudaMemcpy(dl_dz_out_host, model_params.upsteram_out_softmax_ce, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(dl_dz_out_host, model_params.up_stream_out_softmax_ce, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(x_host, model_params.final_attn_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
     bulkRelease<float>({{host_y_actual, batch_size * seq_len * vocab_size, "y_actual.bin"},
@@ -39,7 +39,7 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage3() {
     // copy w^T to host for the python script to read the binary
 
     auto *dl_dw_host = static_cast<float *>(malloc(batch_size * d_model * vocab_size * sizeof(float)));
-    cudaMemcpy(dl_dw_host, model_params.dweight_lm_head, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(dl_dw_host, model_params.d_weight_lm_head, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
 
     // In this fix, we have ignored the host memory as it is expensive to move data back and fourth
     // between the PCIE express BUS.
@@ -108,7 +108,7 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage5() {
     auto *Pt = static_cast<float *>(malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float)));
     auto *Vt = static_cast<float *>(malloc(batch_size * num_heads * head_dim * seq_len * sizeof(float)));
 
-    cudaMemcpy(UncG_host, model_params.Uncontact_G_Upstream, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(UncG_host, model_params.Un_contact_G_Upstream, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(dP, model_params.dP, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(dV, model_params.dV, batch_size * num_heads * seq_len * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
 
@@ -216,8 +216,8 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage8() {
     cudaMemcpy(layer_norm_x, model_params.dx, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(d_beta, model_params.attention_head.beta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-    cudaMemcpy(d_delta_beta, model_params.debeta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-    cudaMemcpy(d_delta_gamma, model_params.dgamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(d_delta_beta, model_params.d_beta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(d_delta_gamma, model_params.d_gamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
     // // Also release the weight should be on host from Linear class, Later we will think of a way to
     // // reduce memory copy on PCIe BUS which is costly under each epoch.
@@ -295,7 +295,7 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage9() {
 
     cudaMemcpy(d_weight_projection, model_params.d_weight_output_project, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(weight, model_params.attention_head.wo, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-    cudaMemcpy(output_p_x, model_params.attention_head.output_porjection_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(output_p_x, model_params.attention_head.output_p_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
     cudaMemcpy(output_p_xt, model_params.attention_head.output_project_xt, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
     if (const cudaError_t err1 = cudaGetLastError(); err1 != cudaSuccess)
@@ -309,7 +309,7 @@ void AutogradEngineDebuggerRelease::pyDebuggerReleaseStage9() {
     if (const cudaError_t err3 = cudaGetLastError(); err3 != cudaSuccess)
         printf("After dattn_out copy: %s\n", cudaGetErrorString(err3));
 
-    cudaMemcpy(d_contact_bias, model_params.attention_head.doutput_bias, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(d_contact_bias, model_params.attention_head.d_output_bias, d_model * sizeof(float), cudaMemcpyDeviceToHost);
     cudaError_t err4 = cudaGetLastError();
     if (err4 != cudaSuccess)
         printf("After wo_bias copy: %s\n", cudaGetErrorString(err4));

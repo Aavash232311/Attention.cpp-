@@ -16,7 +16,7 @@ void AdamW::invoke(FlashAttentionPointers modelParamaters, AdamWMemConfig &confi
         // weight for lm head
         AdamWSTEP(
             modelParamaters.weight_lm_head,
-            modelParamaters.dweight_lm_head, // grad that needs to be updated
+            modelParamaters.d_weight_lm_head, // grad that needs to be updated
             config.dl_dw.m_d,
             config.dl_dw.v_d,
             lr,
@@ -60,7 +60,7 @@ void AdamW::invoke(FlashAttentionPointers modelParamaters, AdamWMemConfig &confi
         // bias
         AdamWSTEP(
             modelParamaters.attention_head.wo_bias,
-            modelParamaters.attention_head.doutput_bias,
+            modelParamaters.attention_head.d_output_bias,
             config.bias_output_proj.m_d,
             config.bias_output_proj.v_d,
             lr,
@@ -164,7 +164,7 @@ void AdamW::invoke(FlashAttentionPointers modelParamaters, AdamWMemConfig &confi
         // // learning parameter gamma
         AdamWSTEP(
             modelParamaters.attention_head.gamma, // this is the gamma pointer I will change this conflicting name
-            modelParamaters.dgamma,
+            modelParamaters.d_gamma,
             config.Ln_gamma.m_d,
             config.Ln_gamma.v_d,
             lr,
@@ -178,7 +178,7 @@ void AdamW::invoke(FlashAttentionPointers modelParamaters, AdamWMemConfig &confi
         // learning parameter beta
         AdamWSTEP(
             modelParamaters.attention_head.beta, // this is the gamma pointer I will change this conflicting name
-            modelParamaters.debeta,
+            modelParamaters.d_beta,
             config.Ln_beta.m_d,
             config.Ln_beta.v_d,
             lr,
@@ -190,7 +190,7 @@ void AdamW::invoke(FlashAttentionPointers modelParamaters, AdamWMemConfig &confi
             config.d_model);
 
         AdamWSTEP(
-            modelParamaters.attention_head.device_embedding_paramaters,
+            modelParamaters.attention_head.device_embedding_parameters,
             modelParamaters.d_embedding,
             config.d_token_embedding.m_d,
             config.d_token_embedding.v_d,

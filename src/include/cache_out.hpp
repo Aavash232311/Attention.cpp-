@@ -13,7 +13,7 @@ template <typename T>
 void releaseFile(
     const string &filename,
     const T *data,
-    size_t num_elements)
+    const size_t num_elements)
 {
     const string path = "./src/cache/cpp_out/" + filename;
 
@@ -26,7 +26,7 @@ inline string jsonEscape(const string &s)
 {
     string out;
     out.reserve(s.size());
-    for (char c : s)
+    for (const char c : s)
     {
         switch (c)
         {
@@ -55,9 +55,9 @@ inline string jsonEscape(const string &s)
 
 template <typename T>
 inline void releaseConfig(
-    const vector<string> key,
-    const vector<T> value,
-    const string path = "./src/cache/config.json")
+    const vector<string>& key,
+    const vector<T>& value,
+    const string& path = "./src/cache/config.json")
 {
     std::ofstream out(path);
     if (!out.is_open())
@@ -82,21 +82,21 @@ inline void releaseConfig(
 
 // Releases json for hyperparameters config
 
-inline void releaseHyperParamaters(
-    int d_model,
-    int vocab_size,
-    int batch_size,
-    int seq_len,
-    int num_heads)
+inline void releaseHyperParameters(
+    const int d_model,
+    const int vocab_size,
+    const int batch_size,
+    const int seq_len,
+    const int num_heads)
 {
-    std::vector<string> key = {
+    const std::vector<string> key = {
         "d_model",
         "vocab_size",
         "batch_size",
         "seq_len",
         "num_heads"};
 
-    std::vector<int> value = {
+    const std::vector<int> value = {
         d_model,
         vocab_size,
         batch_size,
