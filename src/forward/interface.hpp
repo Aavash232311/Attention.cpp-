@@ -20,6 +20,7 @@
 #include "../optimizer/optimizer_debugger.hpp"
 #include "../backpropagation/interface_back.hpp"
 #include "../backpropagation/debugger_release.hpp"
+#include "../GPT_Structure /unordered_map.hpp"
 
 using namespace std;
 
@@ -64,7 +65,6 @@ public:
 
     // LOW LEVEL BY DESIGN IS LITTLE BIT MESSY COMES WITH A TRADE OFFS ANYWAY
 
-    std::unique_ptr<Tensor<float>> upstream_softmax_ce;
     std::unique_ptr<Tensor<float>> dl_dw_out_device;
     std::unique_ptr<Tensor<float>> d_softmax_upstream;
 
@@ -124,10 +124,14 @@ public:
     std::unique_ptr<Tensor<float>> d_weight_k;
     std::unique_ptr<Tensor<float>> d_weight_v;
     std::unique_ptr<Tensor<float>> d_weight_output_project;
-
     std::unique_ptr<Tensor<float>> dx;
     bool engine_run;
     std::unique_ptr<Tensor<float>> attn_head_out;
+
+    Tensor<float>* upstream_softmax_ce = nullptr;
+
+    OrderedDict<string, std::unique_ptr<Tensor<float>>> network{};
+
     AttentionInterface(
         int d_model,
         int num_heads,
@@ -141,11 +145,12 @@ public:
 
     [[nodiscard]] LinearParams getLmHeadParams() const {return LinearParams{.Weight = lm_head->getWeightDevice(), .Bias = lm_head->getBiasDevice()};}
     void softmaxAcrossProbabilityCrossEntropyLoss(float *probability, int *y) const;
-
     // note lookup contains seq_len = 12 for example whatever its trained on
     // and we are trying to retrieve something different from forward pass so
     // we have a different seq_len for this forward pass called "prompt_seq_len"
-    void forward(std::string input, std::vector<char> &charPool, int gen = 128);
-
+    void forward(const std::string& input, std::vector<char> &charPool, int gen = 128);
     void train(int epoch);
+
+private:
+    void network_proxy();
 };

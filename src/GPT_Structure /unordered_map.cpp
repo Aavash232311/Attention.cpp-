@@ -3,9 +3,11 @@
 //
 
 #include "unordered_map.hpp"
+#include <type_traits>
 #include <iostream>
 #include "../include/tensor.hpp"
 
+#include <memory>
 
 template <typename T, typename U>
 OrderedDict<T, U>::OrderedDict(const int capacity) : capacity(capacity) {
@@ -16,6 +18,9 @@ OrderedDict<T, U>::OrderedDict(const int capacity) : capacity(capacity) {
 
 template <typename T, typename U>
 OrderedDict<T, U>::~OrderedDict() {
+    for (auto *node : *bucket) {
+        delete node;
+    }
     delete[] this->mapArray;
     delete this->bucket;
 }
@@ -24,7 +29,7 @@ template <typename T, typename U>
 void OrderedDict<T, U>::put(T key, U value) {
     const int h = hash<T>{}(key);
     const int index = ((h % capacity) + capacity) % capacity;
-    auto* newNode = new Node<T,U>(key, value, h);
+    auto* newNode = new Node<T,U>(key, std::move(value), h);
 
     mapArray[index].push_back(newNode);
     bucket->push_back(newNode);
@@ -35,12 +40,18 @@ void OrderedDict<T, U>::put(T key, U value) {
     }
 }
 
+template <typename V>
+const V& printable(const V& v) { return v; }
+
+template <typename V, typename D>
+const V* printable(const std::unique_ptr<V, D>& p) { return p.get(); }
+
 template<typename T, typename U>
 void OrderedDict<T, U>::printNode(Node<T, U> *node) {
     if (node == nullptr) {
         throw runtime_error("invalid key");
     }
-    cout << "Key: " << node->key << " Value: " << node->value << " Hash: " << node->hash << endl;
+    cout << "Key: " << node->key << " Value: " << printable(node->value) << " Hash: " << node->hash << endl;
 }
 
 template<typename T, typename U>
@@ -78,7 +89,7 @@ void OrderedDict<T, U>::printMap() {
 
 
 template <typename T, typename U>
-U OrderedDict<T, U>::get(T key) {
+U& OrderedDict<T, U>::get(T key) {
     const int h = hash<T>{}(key);
     const int index = ((h % capacity) + capacity) % capacity;
 
@@ -101,3 +112,6 @@ U OrderedDict<T, U>::get(T key) {
 template class OrderedDict<std::string, int>;
 template class OrderedDict<std::string, Tensor<float>*>;
 template class OrderedDict<std::string, Tensor<int>*>;
+
+template class OrderedDict<std::string, std::unique_ptr<Tensor<float>>>;
+template class OrderedDict<std::string, std::unique_ptr<Tensor<int>>>;

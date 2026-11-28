@@ -64,8 +64,7 @@ Attention::Attention(const int d_model, const int vocab_size, const int num_head
     output_project_xt = std::make_unique<Tensor<float>>(transposedModelShape, DEVICE);
     normalized_xt = std::make_unique<Tensor<float>>(transposedModelShape, DEVICE);
 
-    S = std::make_unique<Tensor<float>>(
-        std::vector<int>{seq_len, batch_size, num_heads, head_dim}, HOST);
+    S = std::make_unique<Tensor<float>>(std::vector<int>{seq_len, batch_size, num_heads, head_dim}, HOST);
     d_output_bias = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
 }
 
@@ -340,41 +339,41 @@ float *Attention::addResidual(float *input, float *temp, const int B, const int 
 
 AttentionParams Attention::getParams() const {
     return {
-        .S = S->get(), // actual value copied from QKV
-        .P = P->get(),
-        .O = O->get(),
-        .V = value_mat->get(),
+    .S = S->get(), // actual value copied from QKV
+    .P = P->get(),
+    .O = O->get(),
+    .V = value_mat->get(),
 
-        .DEVICE_BUFFER_BTC = BTC_device->get(),
-        .DEVICE_BUFFER_MULTIHEAD = softmax_qkv_out->get(),
+    .DEVICE_BUFFER_BTC = BTC_device->get(),
+    .DEVICE_BUFFER_MULTIHEAD = softmax_qkv_out->get(),
 
-        .Q_cache = Q_cache->get(),
-        .K_cache = K_cache->get(),
+    .Q_cache = Q_cache->get(),
+    .K_cache = K_cache->get(),
 
-        .x = tempX->get(), // last pointer my guess is this wont be modified anytime soon.
-        .normalized_xt = normalized_xt->get(),
-        .normalized_x = layer_norm_x->get(),
+    .x = tempX->get(), // last pointer my guess is this wont be modified anytime soon.
+    .normalized_xt = normalized_xt->get(),
+    .normalized_x = layer_norm_x->get(),
 
-        .mean_cache = layerNorm->getMean(),
-        .std_dev_cache = layerNorm->getStdDev(),
-        .gamma = layerNorm->getGammaDevice(),
-        .beta = layerNorm->getBeta(),
+    .mean_cache = layerNorm->getMean(),
+    .std_dev_cache = layerNorm->getStdDev(),
+    .gamma = layerNorm->getGammaDevice(),
+    .beta = layerNorm->getBeta(),
 
-        .device_WQ = query->getWeightDevice(),
-        .device_WK = key->getWeightDevice(),
-        .device_WV = value->getWeightDevice(),
+    .device_WQ = query->getWeightDevice(),
+    .device_WK = key->getWeightDevice(),
+    .device_WV = value->getWeightDevice(),
 
-        .wo = outputProj->getWeightDevice(),
-        .wo_bias = outputProj->getBiasDevice(),
+    .wo = outputProj->getWeightDevice(),
+    .wo_bias = outputProj->getBiasDevice(),
 
-        .d_output_bias = d_output_bias->get(),
+    .d_output_bias = d_output_bias->get(),
 
-        .bias_q = query->getBiasDevice(),
-        .bias_k = key->getBiasDevice(),
-        .bias_v = value->getBiasDevice(),
+    .bias_q = query->getBiasDevice(),
+    .bias_k = key->getBiasDevice(),
+    .bias_v = value->getBiasDevice(),
 
-        .output_p_x = output_projection_x->get(),
-        .output_project_xt = output_project_xt->get(),
+    .output_p_x = output_projection_x->get(),
+    .output_project_xt = output_project_xt->get(),
 
-        .device_embedding_parameters = embeddings->getEmbeddingParameterDevice()};
+    .device_embedding_parameters = embeddings->getEmbeddingParameterDevice()};
 }

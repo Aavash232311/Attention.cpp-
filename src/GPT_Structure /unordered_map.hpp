@@ -22,7 +22,7 @@ public:
 
     Node(T key, U value, int hash) {
         this->key = key;
-        this->value = value;
+        this->value = std::move(value);
         this->hash = hash;
     };
 };
@@ -40,9 +40,11 @@ class OrderedDict {
 
     explicit OrderedDict(int capacity = 4);
     ~OrderedDict();
+    OrderedDict(const OrderedDict &) = delete;
+    OrderedDict &operator=(const OrderedDict &) = delete;
 
     void put(T key, U value);
-    U get(T key);
+    U& get(T key);
     void printNode(Node<T,U>* node);
     void printMap();
 
