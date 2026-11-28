@@ -71,7 +71,7 @@ The shape of matrix P is:  (batch, n_head, seq_len, seq_len) from the attn head.
 
 
 I was hitting the so called "flow state" when I wrote parallel reduction for
-forward pass kernels reading pdf's from NVIDA now I do not remember, but
+forward pass kernels reading pdf's from NVIDIA now I do not remember, but
 lets try to unfold first.
 */
 
@@ -137,7 +137,7 @@ __global__ void softmaxBackTankKernel(
     {
         // here i is the offset and blockDim.x is the number of thread in a block.
         tempSum += P[row_base + i] * dY[row_base + i];
-    } // multipled with the upstream gradient dY, I like to call it G but, school damn.
+    } // multiple with the upstream gradient dY, I like to call it G but, school damn.
     // I have a cheat sheet in collab somewhere.
 
     tempSum = warpReduceSum(tempSum);
