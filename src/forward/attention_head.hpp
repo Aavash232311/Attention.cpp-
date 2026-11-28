@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "../include/utils.hpp"
+#include "../include/tensor.hpp"
 #include "../forward/linear.hpp"
 #include "../forward/embeddings.hpp"
 #include "../forward/layer_norm.hpp"
@@ -38,36 +39,36 @@ public:
     std::unique_ptr<Linear> outputProj;
     std::unique_ptr<LayerNorm> layerNorm;
 
-    float *DeviceKt{};
-    float *DeviceQ{};
-    float *DeviceQKT{};
+    std::unique_ptr<Tensor<float>> DeviceKt;
+    std::unique_ptr<Tensor<float>> DeviceQ;
+    std::unique_ptr<Tensor<float>> DeviceQKT;
     // shape is like B, num head, head_dim, seq_len
-    float *BTC_MULTI_HEAD_BUFFER_HOST = nullptr; // most of this null pointer is unnecessary but ok does not hurt.
+    std::unique_ptr<Tensor<float>> BTC_MULTI_HEAD_BUFFER_HOST;
 
-    float *B_NUM_HEAD_T_T; // QK^T host
+    std::unique_ptr<Tensor<float>> B_NUM_HEAD_T_T;
 
-    float *B_NUM_HEAD_SEQ_LEN_HEAD_DIM;
+    std::unique_ptr<Tensor<float>> B_NUM_HEAD_SEQ_LEN_HEAD_DIM;
 
     bool debug = true;
 
-    float *deviceQKTSqrtD{};
+    std::unique_ptr<Tensor<float>> deviceQKTSqrtD;
 
-    float *deviceSoftmaxOut{};
+    std::unique_ptr<Tensor<float>> deviceSoftmaxOut;
 
     // QKV part allocation, Softmax(QK/sqrt(d_model)) V
-    float *QKVOutDeviceOut{};
-    float *deviceValue{};
+    std::unique_ptr<Tensor<float>> QKVOutDeviceOut;
+    std::unique_ptr<Tensor<float>> deviceValue;
 
     // Allocation for re-connecting the heads.
-    float *BTCHost = nullptr;
-    float *BTC_device{};
+    std::unique_ptr<Tensor<float>> BTCHost;
+    std::unique_ptr<Tensor<float>> BTC_device;
     // same buffer for temp
 
 
-    float *residualOutDevice{};
+    std::unique_ptr<Tensor<float>> residualOutDevice;
 
-    float *tempX{};
-    float *x_device{};
+    std::unique_ptr<Tensor<float>> tempX;
+    std::unique_ptr<Tensor<float>> x_device;
 
     // ----- Parameter required for standard attention backpropagation not the flash ------
     // at the learning stage of mine this is fine as well
@@ -77,38 +78,38 @@ public:
     // BUGS IN KERNEL ARE THAT QUIET ON TOP OF THIS INSANE
     // MATHEMATICS
 
-    float *softmax_qkv_out{};
+    std::unique_ptr<Tensor<float>> softmax_qkv_out;
 
-    float *S = nullptr;
-    float *P = nullptr;
-    float *O = nullptr;
-    float *value_mat{};
+    std::unique_ptr<Tensor<float>> S;
+    std::unique_ptr<Tensor<float>> P;
+    std::unique_ptr<Tensor<float>> O;
+    std::unique_ptr<Tensor<float>> value_mat;
 
-    float *Q_cache{};
-    float *K_cache{};
+    std::unique_ptr<Tensor<float>> Q_cache;
+    std::unique_ptr<Tensor<float>> K_cache;
 
-    float *normalized_xt{};
+    std::unique_ptr<Tensor<float>> normalized_xt;
     // after the normalization we feed that "x" into the QK,andV parameter.
 
-    float *d_output_bias{};
+    std::unique_ptr<Tensor<float>> d_output_bias;
 
     // for backpropagation we need to cache this and transpose of x
     // that is needed for the local gradients of the weights.
-    float *output_projection_x{};
-    float *output_project_xt{};
+    std::unique_ptr<Tensor<float>> output_projection_x;
+    std::unique_ptr<Tensor<float>> output_project_xt;
 
     float *after_embedding_xt{};
 
-    float *normalized_x{};
+    std::unique_ptr<Tensor<float>> normalized_x;
 
-    float *layer_norm_x{};
-    float *keyTransposedPrompt = nullptr;
-    float *qktPrompt = nullptr;
-    float *softmaxedPrompt = nullptr;
-    float *attnScorePrompt = nullptr;
-    float *promptX = nullptr;
-    float *promptResidualOut = nullptr;
-    float *reformedShapePrompt = nullptr;
+    std::unique_ptr<Tensor<float>> layer_norm_x;
+    std::unique_ptr<Tensor<float>> keyTransposedPrompt;
+    std::unique_ptr<Tensor<float>> qktPrompt;
+    std::unique_ptr<Tensor<float>> softmaxedPrompt;
+    std::unique_ptr<Tensor<float>> attnScorePrompt;
+    std::unique_ptr<Tensor<float>> promptX;
+    std::unique_ptr<Tensor<float>> promptResidualOut;
+    std::unique_ptr<Tensor<float>> reformedShapePrompt;
 
     int *deviceX{};
 
@@ -133,8 +134,6 @@ public:
         int batch_size,
         bool debug);
 
-    ~Attention();
-
 private:
     void cacheInputForOutputProj(float *expandedPointer, float *compactCache) const;
 public:
@@ -150,7 +149,7 @@ public:
 
     // BEFORE (B, T, n_head, head_dim) AFTER: (B, T, C)
     float *ReformShape(float *arr) const;
-    float *attentionScore(float *x);
+    float *attentionScore(float *x) const;
 
     /**
      *
@@ -167,20 +166,13 @@ public:
 
     void freePromptBuffers()
     {
-        cudaFree(promptX);
-        promptX = nullptr;
-        cudaFree(promptResidualOut);
-        promptResidualOut = nullptr;
-        cudaFree(reformedShapePrompt);
-        reformedShapePrompt = nullptr;
-        cudaFree(keyTransposedPrompt);
-        keyTransposedPrompt = nullptr;
-        cudaFree(qktPrompt);
-        qktPrompt = nullptr;
-        cudaFree(softmaxedPrompt);
-        softmaxedPrompt = nullptr;
-        cudaFree(attnScorePrompt);
-        attnScorePrompt = nullptr;
+        promptX.reset();
+        promptResidualOut.reset();
+        reformedShapePrompt.reset();
+        keyTransposedPrompt.reset();
+        qktPrompt.reset();
+        softmaxedPrompt.reset();
+        attnScorePrompt.reset();
     }
 
     /**

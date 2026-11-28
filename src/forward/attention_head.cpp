@@ -7,83 +7,66 @@
 
 
 Attention::Attention(const int d_model, const int vocab_size, const int num_heads, const int seq_len, const int batch_size, const bool debug): d_model(d_model), vocab_size(vocab_size), num_heads(num_heads), seq_len(seq_len), batch_size(batch_size) {
-        // Its okay to free this in destructor because we are using this buffer through the duration of
-        // this object or iteration anyway.
+    // Its okay to free this in destructor because we are using this buffer through the duration of
+    // this object or iteration anyway.
 
-        this->embeddings = std::make_unique<Embeddings>(
-            this->d_model,
-            this->vocab_size,
-            this->seq_len,
-            this->batch_size,
-            debug);
+    this->embeddings = std::make_unique<Embeddings>(
+        this->d_model,
+        this->vocab_size,
+        this->seq_len,
+        this->batch_size,
+        debug);
 
-        // Lets seed Q,K,V
-        key = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-        query = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-        value = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
+    // Lets seed Q,K,V
+    key = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
+    query = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
+    value = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
 
-        outputProj = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
+    outputProj = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
 
-        layerNorm = std::make_unique<LayerNorm>(batch_size, seq_len, d_model);
+    layerNorm = std::make_unique<LayerNorm>(batch_size, seq_len, d_model);
 
-        this->head_dim = d_model / num_heads;
+    this->head_dim = d_model / num_heads;
 
-        // --------- Buffer shape allocations -------------
+    const std::vector<int> transposedHeadShape{batch_size, num_heads, head_dim, seq_len};
+    DeviceKt = std::make_unique<Tensor<float>>(transposedHeadShape, DEVICE);
+    BTC_MULTI_HEAD_BUFFER_HOST = std::make_unique<Tensor<float>>(transposedHeadShape, HOST);
 
-        // Q K^t matmul device and host allocation
-        cudaMalloc((void **)&DeviceKt, batch_size * num_heads * head_dim * seq_len * sizeof(float));
-        cudaMalloc((void **)&DeviceQ, batch_size * num_heads * head_dim * seq_len * sizeof(float));
-        cudaMalloc((void **)&DeviceQKT, batch_size * num_heads * seq_len * seq_len * sizeof(float));
+    const std::vector<int> headShape{batch_size, num_heads, seq_len, head_dim};
+    DeviceQ = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    softmax_qkv_out = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    QKVOutDeviceOut = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    deviceValue = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    value_mat = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    Q_cache = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    K_cache = std::make_unique<Tensor<float>>(headShape, DEVICE);
+    B_NUM_HEAD_SEQ_LEN_HEAD_DIM = std::make_unique<Tensor<float>>(headShape, HOST);
+    O = std::make_unique<Tensor<float>>(headShape, HOST);
 
-        // Q K^T Host
-        BTC_MULTI_HEAD_BUFFER_HOST = (float *)malloc(batch_size * num_heads * head_dim * seq_len * sizeof(float));
+    const std::vector<int> scoreShape{batch_size, num_heads, seq_len, seq_len};
+    DeviceQKT = std::make_unique<Tensor<float>>(scoreShape, DEVICE);
+    deviceQKTSqrtD = std::make_unique<Tensor<float>>(scoreShape, DEVICE);
+    deviceSoftmaxOut = std::make_unique<Tensor<float>>(scoreShape, DEVICE);
+    P = std::make_unique<Tensor<float>>(scoreShape, DEVICE);
+    B_NUM_HEAD_T_T = std::make_unique<Tensor<float>>(scoreShape, HOST);
 
-        cudaMalloc((void **)&deviceQKTSqrtD, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-        cudaMalloc((void **)&softmax_qkv_out, batch_size * num_heads * seq_len * head_dim * sizeof(float));
+    const std::vector<int> modelShape{batch_size, seq_len, d_model};
+    BTC_device = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    tempX = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    residualOutDevice = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    x_device = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    output_projection_x = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    normalized_x = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    layer_norm_x = std::make_unique<Tensor<float>>(modelShape, DEVICE);
+    BTCHost = std::make_unique<Tensor<float>>(modelShape, HOST);
 
-        B_NUM_HEAD_T_T = (float *)malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float)); // T,T end shape after QK^T
+    const std::vector<int> transposedModelShape{batch_size, d_model, seq_len};
+    output_project_xt = std::make_unique<Tensor<float>>(transposedModelShape, DEVICE);
+    normalized_xt = std::make_unique<Tensor<float>>(transposedModelShape, DEVICE);
 
-        // for softmax's
-        // I do not deserve an internship so what, people who are doing this wont understand this so I am writing c++ to scare people off.
-        cudaMalloc((void **)&deviceSoftmaxOut, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-
-        cudaMalloc((void **)&QKVOutDeviceOut, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&deviceValue, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        B_NUM_HEAD_SEQ_LEN_HEAD_DIM = (float *)malloc(batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        // Here we will start the memory allocation for (B,T,C) since after computation the shapes are brought back
-        this->BTCHost = static_cast<float *>(malloc(batch_size * seq_len * d_model * sizeof(float))); // we already have the in buffer allocation so I wont worry about that for right now., this is for output. we bring back the original shape.
-        cudaMalloc(reinterpret_cast<void **>(&BTC_device), batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&tempX, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&residualOutDevice, batch_size * seq_len * d_model * sizeof(float));
-
-        // ---- S, P, O ---- are required for backpropagation allocate here according to required size.
-        S = (float *)malloc(seq_len * batch_size * num_heads * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&P, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-
-        O = (float *)malloc(batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        // (B, n_head, T, head_dim) s
-        cudaMalloc((void **)&value_mat, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-        cudaMalloc((void **)&Q_cache, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-        cudaMalloc((void **)&K_cache, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&d_output_bias, d_model * sizeof(float));
-        cudaMalloc((void **)&x_device, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&output_projection_x, batch_size * seq_len * d_model * sizeof(float));
-        cudaMalloc((void **)&output_project_xt, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&normalized_xt, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&normalized_x, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&layer_norm_x, batch_size * seq_len * d_model * sizeof(float));
+    S = std::make_unique<Tensor<float>>(
+        std::vector<int>{seq_len, batch_size, num_heads, head_dim}, HOST);
+    d_output_bias = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
 }
 
 void Attention::cacheInputForOutputProj(float *expandedPointer, float* compactCache) const {
@@ -110,14 +93,9 @@ void Attention::scalerDvisionAcrossMat(float *QKt) const {
 
 template <typename T>
 static void releaseDeviceBuffer(T *key, const std::string &name, const int n) {
-    T *h_key = static_cast<T *>(malloc(n * sizeof(T)));
-
-    cudaMemcpy(h_key, key, n * sizeof(T), cudaMemcpyDeviceToHost);
-
-    bulkRelease<T>(
-        {{h_key, n * sizeof(T), name}});
-
-    free(h_key);
+    Tensor<T> hostBuffer(std::vector<int>{n}, HOST);
+    cudaMemcpy(hostBuffer.get(), key, n * sizeof(T), cudaMemcpyDeviceToHost);
+    bulkRelease<T>({{hostBuffer.get(), n * sizeof(T), name}});
 }
 
 
@@ -136,35 +114,35 @@ void Attention::originalMultiHeadedQKVShapeDebugger(float *Q, float *K, float *V
     releaseBin(V, "v_org.bin", batch_size * seq_len * num_heads * head_dim);
 }
 
-void Attention::masking(float *arr, float val) const {
+void Attention::masking(float *arr, const float val) const {
     UpperTriangularMasking(arr, val, batch_size, num_heads, seq_len);
 }
 
 float* Attention::ReformShape(float *arr) const {
     ReformShapeWrapper(
     arr,
-    BTC_device,
+    BTC_device->get(),
     batch_size,
     seq_len,
     d_model,
     num_heads,
     head_dim);
-    return BTC_device;
+    return BTC_device->get();
 }
 
-float* Attention::attentionScore(float *x) {
+float* Attention::attentionScore(float *x) const {
     if (debug)
         releaseBin(x, "embedding.bin", batch_size * seq_len * d_model);
 
-    cudaMemcpy(tempX, x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(tempX->get(), x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
 
     if (debug)
-        releaseBin(tempX, "temp_x.bin", batch_size * seq_len * d_model);
+        releaseBin(tempX->get(), "temp_x.bin", batch_size * seq_len * d_model);
 
     // Layer normalization of x. Note: that the x pointer is modified.
     layerNorm->forward(x);
 
-    cudaMemcpy(layer_norm_x, x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(layer_norm_x->get(), x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
 
     if (debug)
     {
@@ -206,68 +184,68 @@ float* Attention::attentionScore(float *x) {
     }
 
     // QKV cache
-    cudaMemcpy(Q_cache, Q, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
-    cudaMemcpy(K_cache, K, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
-    cudaMemcpy(value_mat, V, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(Q_cache->get(), Q, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(K_cache->get(), K, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(value_mat->get(), V, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
 
     if (debug)
         QKVShapeDebuggerReShaped(Q, K, V);
 
     // (batch_size, num_head, seq_len, head_dim) to (batch_size, num_head, head_dim, seq_len)
-    key->transposeKeyForAttnScore(DeviceKt);
+    key->transposeKeyForAttnScore(DeviceKt->get());
 
     if (debug)
-        releaseBin(DeviceKt, "tranposed_k.bin", batch_size * seq_len * num_heads * head_dim);
+        releaseBin(DeviceKt->get(), "tranposed_k.bin", batch_size * seq_len * num_heads * head_dim);
 
-    QK_matmul(Q, DeviceKt, DeviceQKT, seq_len, head_dim, batch_size, num_heads);
-
-    if (debug)
-        releaseBin(DeviceQKT, "qkt.bin", batch_size * seq_len * num_heads * seq_len);
-
-    scalerDvisionAcrossMat(DeviceQKT); // sqrt(head_dim)
+    QK_matmul(Q, DeviceKt->get(), DeviceQKT->get(), seq_len, head_dim, batch_size, num_heads);
 
     if (debug)
-        releaseBin(DeviceQKT, "sqrt_d_head.bin", batch_size * seq_len * num_heads * seq_len);
+        releaseBin(DeviceQKT->get(), "qkt.bin", batch_size * seq_len * num_heads * seq_len);
+
+    scalerDvisionAcrossMat(DeviceQKT->get()); // sqrt(head_dim)
+
+    if (debug)
+        releaseBin(DeviceQKT->get(), "sqrt_d_head.bin", batch_size * seq_len * num_heads * seq_len);
 
     // -1e9f
-    masking(DeviceQKT, -INFINITY);
+    masking(DeviceQKT->get(), -INFINITY);
 
     if (debug)
-        releaseBin(DeviceQKT, "casual_masking.bin", batch_size * seq_len * num_heads * seq_len);
+        releaseBin(DeviceQKT->get(), "casual_masking.bin", batch_size * seq_len * num_heads * seq_len);
 
-    softmax(DeviceQKT, deviceSoftmaxOut, batch_size * num_heads * seq_len * seq_len, seq_len, num_heads, batch_size);
+    softmax(DeviceQKT->get(), deviceSoftmaxOut->get(), batch_size * num_heads * seq_len * seq_len, seq_len, num_heads, batch_size);
 
     // cache P  = softmax(x)
-    cudaMemcpy(P, deviceSoftmaxOut, batch_size * seq_len * num_heads * seq_len * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(P->get(), deviceSoftmaxOut->get(), batch_size * seq_len * num_heads * seq_len * sizeof(float), cudaMemcpyDeviceToDevice);
 
     if (debug)
-        releaseBin(deviceSoftmaxOut, "softmaxed_attn.bin", batch_size * seq_len * num_heads * seq_len);
+        releaseBin(deviceSoftmaxOut->get(), "softmaxed_attn.bin", batch_size * seq_len * num_heads * seq_len);
 
     QKVMatmulFinal(
-        deviceSoftmaxOut, // (batch_size, num_head, seq_len, seq_len)
+        deviceSoftmaxOut->get(), // (batch_size, num_head, seq_len, seq_len)
         V,                // (batch_size, num_head, seq_len, head_dim)
-        softmax_qkv_out,    // (batch_size, num_head, seq_len, head_dim)
+        softmax_qkv_out->get(),    // (batch_size, num_head, seq_len, head_dim)
         seq_len,
         head_dim,
         num_heads,
         batch_size);
 
     if (debug)
-        releaseBin(softmax_qkv_out, "attn_score.bin", batch_size * num_heads * seq_len * head_dim);
+        releaseBin(softmax_qkv_out->get(), "attn_score.bin", batch_size * num_heads * seq_len * head_dim);
 
-    float *reformed_tensor = ReformShape(softmax_qkv_out);
+    float *reformed_tensor = ReformShape(softmax_qkv_out->get());
 
     if (debug)
         releaseBin(reformed_tensor, "re_shaped_multi_head.bin", batch_size * seq_len * d_model);
 
-    cudaMemcpy(output_projection_x, reformed_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(output_projection_x->get(), reformed_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
 
     float *projectedBTC = outputProj->forward(reformed_tensor);
 
     if (debug)
         releaseBin(projectedBTC, "out_put_proj.bin", batch_size * seq_len * d_model);
 
-    float *residual_out = addResidual(projectedBTC, tempX);
+    float *residual_out = addResidual(projectedBTC, tempX->get());
 
     if (debug)
         releaseBin(residual_out, "final_attn_out.bin", batch_size * seq_len * d_model);
@@ -297,11 +275,17 @@ float* Attention::forward(float *prompt, const int B, const int prompt_seq_len) 
     const int T = prompt_seq_len;
 
     freePromptBuffers();
-    cudaMalloc(&promptX, B * T * d_model * sizeof(float));
-    cudaMalloc(&promptResidualOut, B * T * d_model * sizeof(float));
-    cudaMalloc(&reformedShapePrompt, B * T * d_model * sizeof(float));
+    const std::vector<int> promptShape{B, T, d_model};
+    const std::vector<int> promptScoreShape{B, num_heads, T, T};
+    promptX = std::make_unique<Tensor<float>>(promptShape, DEVICE);
+    promptResidualOut = std::make_unique<Tensor<float>>(promptShape, DEVICE);
+    reformedShapePrompt = std::make_unique<Tensor<float>>(promptShape, DEVICE);
+    keyTransposedPrompt = std::make_unique<Tensor<float>>(std::vector<int>{B, num_heads, head_dim, T}, DEVICE);
+    qktPrompt = std::make_unique<Tensor<float>>(promptScoreShape, DEVICE);
+    softmaxedPrompt = std::make_unique<Tensor<float>>(promptScoreShape, DEVICE);
+    attnScorePrompt = std::make_unique<Tensor<float>>(std::vector<int>{B, num_heads, T, head_dim}, DEVICE);
 
-    cudaMemcpy(promptX, prompt, B * T * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(promptX->get(), prompt, B * T * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
 
     layerNorm->forward(prompt, B, T);
     // batch_size = 1, token_length = seq_len
@@ -314,34 +298,27 @@ float* Attention::forward(float *prompt, const int B, const int prompt_seq_len) 
     K = key->reshapeHead(B, T);   // (B, n_head, seq_len, head_dim)
     V = value->reshapeHead(B, T); // (B, n_head, seq_len, head_dim)
 
-    // This is completely okay for now.
-    // Not a method that high performing API would invoke.
-    cudaMalloc((void **)&keyTransposedPrompt, B * T * num_heads * head_dim * sizeof(float));
-    cudaMalloc((void **)&qktPrompt, B * num_heads * T * T * sizeof(float));
-    cudaMalloc((void **)&softmaxedPrompt, B * num_heads * T * T * sizeof(float));
-    cudaMalloc((void **)&attnScorePrompt, B * num_heads * T * head_dim * sizeof(float));
+    key->transposeKeyForAttnScore(keyTransposedPrompt->get(), B, T);
 
-    key->transposeKeyForAttnScore(keyTransposedPrompt, B, T);
+    QK_matmul(Q, keyTransposedPrompt->get(), qktPrompt->get(), T, head_dim, B, num_heads);
+    ScalerDvisionElem(qktPrompt->get(), B, num_heads, T, head_dim);
+    UpperTriangularMasking(qktPrompt->get(), -INFINITY, B, num_heads, T);
 
-    QK_matmul(Q, keyTransposedPrompt, qktPrompt, T, head_dim, B, num_heads);
-    ScalerDvisionElem(qktPrompt, B, num_heads, T, head_dim);
-    UpperTriangularMasking(qktPrompt, -INFINITY, B, num_heads, T);
+    softmax(qktPrompt->get(), softmaxedPrompt->get(), B * num_heads * T * T, T, num_heads, B);
 
-    softmax(qktPrompt, softmaxedPrompt, B * num_heads * T * T, T, num_heads, B);
-
-    QKVMatmulFinal(softmaxedPrompt, V, attnScorePrompt, T, head_dim, num_heads, B);
+    QKVMatmulFinal(softmaxedPrompt->get(), V, attnScorePrompt->get(), T, head_dim, num_heads, B);
 
     ReformShapeWrapper(
-        attnScorePrompt,
-        reformedShapePrompt,
+        attnScorePrompt->get(),
+        reformedShapePrompt->get(),
         B,
         T,
         d_model,
         num_heads,
         head_dim);
 
-    float *contact = outputProj->forward(reformedShapePrompt, B, T);
-    float *add = addResidual(contact, promptX, B, T);
+    float *contact = outputProj->forward(reformedShapePrompt->get(), B, T);
+    float *add = addResidual(contact, promptX->get(), B, T);
 
     return add;
 }
@@ -349,34 +326,34 @@ float* Attention::forward(float *prompt, const int B, const int prompt_seq_len) 
 
 float* Attention::addResidual(float *input, float* temp) const {
 
-    vectorKernel(input, temp, residualOutDevice, batch_size * seq_len * d_model);
+    vectorKernel(input, temp, residualOutDevice->get(), batch_size * seq_len * d_model);
 
-    return residualOutDevice;
+    return residualOutDevice->get();
 }
 
 float *Attention::addResidual(float *input, float *temp, const int B, const int T) const {
-    vectorKernel(input, temp, promptResidualOut, B * T * d_model);
+    vectorKernel(input, temp, promptResidualOut->get(), B * T * d_model);
 
-    return promptResidualOut;
+    return promptResidualOut->get();
 }
 
 
 AttentionParams Attention::getParams() const {
     return {
-        .S = S, // actual value copied from QKV
-        .P = P,
-        .O = O,
-        .V = value_mat,
+        .S = S->get(), // actual value copied from QKV
+        .P = P->get(),
+        .O = O->get(),
+        .V = value_mat->get(),
 
-        .DEVCIE_BUFFER_BTC = BTC_device,
-        .DEVICE_BUFFER_MULTIHEAD = softmax_qkv_out,
+        .DEVCIE_BUFFER_BTC = BTC_device->get(),
+        .DEVICE_BUFFER_MULTIHEAD = softmax_qkv_out->get(),
 
-        .Q_cache = Q_cache,
-        .K_cache = K_cache,
+        .Q_cache = Q_cache->get(),
+        .K_cache = K_cache->get(),
 
-        .x = tempX, // last pointer my guess is this wont be modified anytime soon.
-        .normalized_xt = normalized_xt,
-        .normalized_x = layer_norm_x,
+        .x = tempX->get(), // last pointer my guess is this wont be modified anytime soon.
+        .normalized_xt = normalized_xt->get(),
+        .normalized_x = layer_norm_x->get(),
 
         .mean_cache = layerNorm->getMean(),
         .std_dev_cache = layerNorm->getStdDev(),
@@ -390,69 +367,14 @@ AttentionParams Attention::getParams() const {
         .wo = outputProj->getWeightDevice(),
         .wo_bias = outputProj->getBiasDevice(),
 
-        .doutput_bias = d_output_bias,
+        .doutput_bias = d_output_bias->get(),
 
         .bias_q = query->getBiasDevice(),
         .bias_k = key->getBiasDevice(),
         .bias_v = value->getBiasDevice(),
 
-        .output_porjection_x = output_projection_x,
-        .output_project_xt = output_project_xt,
+        .output_porjection_x = output_projection_x->get(),
+        .output_project_xt = output_project_xt->get(),
 
         .device_embedding_paramaters = embeddings->getEmbeddingParameterDevice()};
-}
-
-
-Attention::~Attention() {
-    cudaFree(DeviceKt);
-    cudaFree(DeviceQ);
-    cudaFree(DeviceQKT);
-
-    cudaFree(softmax_qkv_out);
-
-    cudaFree(deviceQKTSqrtD);
-
-    (BTC_MULTI_HEAD_BUFFER_HOST != nullptr ? free(BTC_MULTI_HEAD_BUFFER_HOST) : void());
-
-    (BTCHost != nullptr ? free(BTCHost) : void());
-
-    // for prompt
-
-    (keyTransposedPrompt != nullptr ? cudaFree(keyTransposedPrompt) : cudaSuccess);
-    (qktPrompt != nullptr ? cudaFree(qktPrompt) : cudaSuccess);
-    (softmaxedPrompt != nullptr ? cudaFree(softmaxedPrompt) : cudaSuccess);
-    (attnScorePrompt != nullptr ? cudaFree(attnScorePrompt) : cudaSuccess);
-    (promptX != nullptr ? cudaFree(promptX) : cudaSuccess);
-    (promptResidualOut != nullptr ? cudaFree(promptResidualOut) : cudaSuccess);
-    (reformedShapePrompt != nullptr ? cudaFree(reformedShapePrompt) : cudaSuccess);
-
-    cudaFree(tempX);
-
-    cudaFree(deviceSoftmaxOut);
-    cudaFree(deviceValue);
-    cudaFree(QKVOutDeviceOut); // we could free in the individual method but if we never call them then its never free.
-
-    cudaFree(BTC_device);
-    cudaFree(residualOutDevice);
-
-    cudaFree(d_output_bias);
-
-    free(B_NUM_HEAD_T_T);
-    free(B_NUM_HEAD_SEQ_LEN_HEAD_DIM);
-
-    free(S);
-    cudaFree(P);
-    free(O);
-    cudaFree(value_mat);
-
-    cudaFree(output_projection_x);
-    cudaFree(output_project_xt);
-
-    cudaFree(normalized_xt);
-    cudaFree(normalized_x);
-
-    cudaFree(Q_cache);
-    cudaFree(K_cache);
-
-    cudaFree(layer_norm_x);
 }
