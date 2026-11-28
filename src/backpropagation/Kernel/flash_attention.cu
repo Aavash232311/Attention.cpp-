@@ -502,7 +502,7 @@ extern "C"
         cudaDeviceSynchronize();
     }
 
-    void layernorm_backward(
+    void layer_norm_backward(
         float *x,
         float *dx,
         float *G,
