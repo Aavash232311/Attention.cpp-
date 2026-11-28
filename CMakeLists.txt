@@ -43,6 +43,7 @@ add_executable(attention
         src/backpropagation/interface_back.cpp
         src/backpropagation/flash_attention_linear.cpp
         src/backpropagation/flash_attention.cpp
+        src/backpropagation/contact_residual_back.cpp
 )
 
 # Host C++ sources include CUDA headers too. NVIDIA packages place them
