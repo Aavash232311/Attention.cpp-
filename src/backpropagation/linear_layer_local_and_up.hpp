@@ -29,34 +29,27 @@ public:
         int d_model,
         int vocab_size,
         bool debug,
-        bool engine_run)
-    {
-        this->batch_size = batch_size;
-        this->seq_len = seq_len;
-        this->d_model = d_model;
-        this->vocab_size = vocab_size;
-        this->debug = debug;
-        this->engine_run = engine_run;
-    }
+        bool engine_run);
 
     /**
      * @class LinearLayerBackpropagation
      * @brief backward does the backpropagation for local and upstream gradient in linear layer.
      *
-     * @param x The input x, that gets feeded into the linear layer
+     * @param x The input x, that gets fed into the linear layer
      * @param G The upstream gradient that gets in the Linear
      * @param W The weight that needs to be updated
-     * @param WT The placeholder for the WT to stay
+     * @param Wt The placeholder for the WT to stay
      * @param dw The placeholder for the local gradient dW
      * @param db The placeholder for the bias to be updated
-     * @param dx The placeholder for the upstrema gradient.
+     * @param dx The placeholder for the upstream gradient.
+     * @param xt The input x that is transposed
      * @param special_case True only when we are using lm_head. There the shapes are different.
-     * @param transpse_x True when you pre-compute transposing x. For example in QKV linear backpropagation single x needs to be tranposed.
+     * @param transpose_x True when you pre-compute transposing x. For example in QKV linear backpropagation single x needs to be transposed.
      *
      * @warning Important Node: The size of these weight might change here.
-            For example in the QKV is (C, C) it may differ make sure to pass the right arguement.
+            For example in the QKV is (C, C) it may differ make sure to pass the right args.
 
-     *@warning Important limitation. I made this only for lm_head and all the QKV linear with shape (C, C). If something custom arguement has to be passed between these kernels then this wont work.
+     *@warning Important limitation. I made this only for lm_head and all the QKV linear with shape (C, C). If something custom arg has to be passed between these kernels then this wont work.
      So this helps in reducing number of lines of codes and mistakes.
      */
     void backward(
@@ -68,82 +61,6 @@ public:
         float *dw, // local gradient W
         float *db, // local gradient bias
         float *dx, // local gradient x
-        bool special_case = false,
-        bool transpose_x = true)
-    {
-        // Considering a linear layer: z = wx + b;
-
-        // First step transpose x
-
-        if (transpose_x)
-        {
-            lm_head_transpose_h(
-                x,
-                xt,
-                batch_size,
-                seq_len,
-                d_model);
-        }
-
-        if (special_case)
-        {
-            // These are not in sync, one does not rely on another.
-            dl_dw_upstream(
-                xt,
-                G,
-                dw,
-                batch_size,
-                seq_len,
-                d_model,
-                vocab_size);
-        }
-        else
-        {
-            dl_dw_upstream(
-                xt,
-                G,
-                dw,
-                batch_size,
-                seq_len,
-                d_model,
-                d_model); // weight is (C, C here)
-        }
-
-        dbias(
-            G,
-            db,
-            batch_size,
-            seq_len,
-            special_case ? vocab_size : d_model,
-            false);
-
-        if (special_case)
-        {
-            wt_upstream(
-                W,
-                Wt,
-                d_model,
-                vocab_size);
-        }
-        else
-        {
-            // don't judge on how bad of a programmer I am
-            // I am solving today problem here.
-            wt_upstream(
-                W,
-                Wt,
-                d_model,
-                d_model);
-        }
-
-        // // upstream gradient that flows up
-        dl_dh_upstream(G,
-                       Wt,
-                       dx, // upstream graidnet dx
-                       batch_size,
-                       seq_len,
-                       d_model,
-                       special_case ? vocab_size : d_model,
-                       true);
-    }
+        const bool special_case = false,
+        const bool transpose_x = true) const;
 };
