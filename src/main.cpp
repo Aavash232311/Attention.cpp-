@@ -97,7 +97,7 @@ int main()
     //  // For this 12-character prompt, the position-wise next-character target is
     //  // "he cat sat o"; the final-position next character is 'o'.
     const std::string prompt = "the cat sat. the dog ran.";
-    model->train(epoch);
+    // model->train(epoch);
     model->forward(prompt, charPool);
 
     
