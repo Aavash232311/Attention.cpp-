@@ -65,8 +65,8 @@ public:
 
     // LOW LEVEL BY DESIGN IS LITTLE BIT MESSY COMES WITH A TRADE OFFS ANYWAY
 
-    std::unique_ptr<Tensor<float>> dl_dw_out_device;
-    std::unique_ptr<Tensor<float>> d_softmax_upstream;
+    Tensor<float>* dl_dw_out_device = nullptr;
+    Tensor<float>* d_softmax_upstream;
 
     // GPU buffer for the autograd engine in the attention interface.
     FlashAttentionPointers modelParameters{};
@@ -95,36 +95,37 @@ public:
     // P^T and V^T device allocation
     std::unique_ptr<Tensor<float>> P_T_device_out;
     std::unique_ptr<Tensor<float>> V_T_device_out;
-    std::unique_ptr<Tensor<float>> Un_contact_G_Upstream;
-    std::unique_ptr<Tensor<float>> Contact_G_Upstream;
-    std::unique_ptr<Tensor<float>> dV; // O = PV one of the derivative terms.
-    std::unique_ptr<Tensor<float>> dP; // same derivative terms.
-    std::unique_ptr<Tensor<float>> dQ;
-    std::unique_ptr<Tensor<float>> dK;
+    Tensor<float>* Un_contact_G_Upstream;
+    Tensor<float>* Contact_G_Upstream;
+    Tensor<float>* dV; // O = PV one of the derivative terms.
+    Tensor<float>* dP; // same derivative terms.
+    Tensor<float>* dQ;
+    Tensor<float>* dK;
     std::unique_ptr<Tensor<float>> ppt;
-    std::unique_ptr<Tensor<float>> d_score_t;
-    std::unique_ptr<Tensor<float>> qUp;
-    std::unique_ptr<Tensor<float>> kUp;
-    std::unique_ptr<Tensor<float>> vUp;
-    std::unique_ptr<Tensor<float>> dqWt;
-    std::unique_ptr<Tensor<float>> dkWt;
-    std::unique_ptr<Tensor<float>> dvWt;
-    std::unique_ptr<Tensor<float>> G_x_hat; // total added up tensor
-    std::unique_ptr<Tensor<float>> delta_beta;
-    std::unique_ptr<Tensor<float>> delta_gamma;
+    Tensor<float>* d_score_t;
+    Tensor<float>* qUp;
+    Tensor<float>* kUp;
+    Tensor<float>* vUp;
+    Tensor<float>* dqWt;
+    Tensor<float>* dkWt;
+    Tensor<float>* dvWt;
+    Tensor<float>* G_x_hat; // total added up tensor
+    Tensor<float>* delta_beta;
+    Tensor<float>* delta_gamma;
     std::unique_ptr<Tensor<float>> WoT;
-    std::unique_ptr<Tensor<float>> dl_dh_output;
-    std::unique_ptr<Tensor<float>> dbias_lm_head_pred;
-    std::unique_ptr<Tensor<float>> d_add_residual_output;
-    std::unique_ptr<Tensor<float>> d_embedding;
-    std::unique_ptr<Tensor<float>> d_bias_q;
-    std::unique_ptr<Tensor<float>> d_bias_k;
-    std::unique_ptr<Tensor<float>> d_bias_v;
-    std::unique_ptr<Tensor<float>> d_weight_q;
-    std::unique_ptr<Tensor<float>> d_weight_k;
-    std::unique_ptr<Tensor<float>> d_weight_v;
-    std::unique_ptr<Tensor<float>> d_weight_output_project;
-    std::unique_ptr<Tensor<float>> dx;
+    Tensor<float>* dl_dh_output = nullptr;
+    Tensor<float>* dbias_lm_head_pred = nullptr;
+    Tensor<float>* d_add_residual_output;
+    Tensor<float>* d_embedding;
+    Tensor<float>* d_bias_q;
+    Tensor<float>* d_bias_k;
+    Tensor<float>* d_bias_v;
+    Tensor<float>* d_weight_q;
+    Tensor<float>* d_weight_k;
+    Tensor<float>* d_weight_v;
+    Tensor<float>* d_weight_output_project;
+    Tensor<float>* d_output_bias;
+    Tensor<float>* dx;
     bool engine_run;
     std::unique_ptr<Tensor<float>> attn_head_out;
 

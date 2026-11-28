@@ -41,10 +41,10 @@ void OrderedDict<T, U>::put(T key, U value) {
 }
 
 template <typename V>
-const V& printable(const V& v) { return v; }
+static const V& printable(const V& v) { return v; }
 
 template <typename V, typename D>
-const V* printable(const std::unique_ptr<V, D>& p) { return p.get(); }
+static const V* printable(const std::unique_ptr<V, D>& p) { return p.get(); }
 
 template<typename T, typename U>
 void OrderedDict<T, U>::printNode(Node<T, U> *node) {
@@ -95,7 +95,7 @@ U& OrderedDict<T, U>::get(T key) {
 
     list<Node<T, U>*>& bucketList = this->mapArray[index];
     if (bucketList.empty()) {
-        throw runtime_error("invalid key");
+        throw runtime_error("invalid key: " + key);
     }
 
     // if the list is not empty then
@@ -106,7 +106,7 @@ U& OrderedDict<T, U>::get(T key) {
             return node->value;
         }
     }
-    throw runtime_error("invalid key");
+    throw runtime_error("invalid key: " + key);
 }
 
 template class OrderedDict<std::string, int>;

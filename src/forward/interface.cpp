@@ -37,11 +37,11 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
         vocab_size,
         num_heads);
 
+    // Generally approach is O(1) get the address once and it does not matter: OrderedDict
     // BUFFER CPU/GPU allocation for the auto grad engine
-    auto upstream_softmax_ce = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
-    network.put("logits.grad", std::move(upstream_softmax_ce));
+    network.put("logits.grad", std::move(std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE)));
+    upstream_softmax_ce = network.get("logits.grad").get();
     //   dataLoader = std::make_unique<DataLoader>(batch_size, data, seq_len, drop_last);
-
     lm_head = std::make_unique<Linear>(d_model, vocab_size, seq_len, batch_size, num_heads, debug);
 
     DeviceSoftmaxBLin = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
@@ -59,7 +59,10 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
 
     ht_device = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
 
-    dl_dw_out_device = std::make_unique<Tensor<float>>(std::vector<int>{d_model, vocab_size}, DEVICE);
+
+    network.put("lm_head.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, vocab_size}, DEVICE));
+    dl_dw_out_device = network.get("lm_head.weight.grad").get();
+
 
     // ------------ for w in lm head --------------
 
@@ -74,20 +77,27 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     P_T_device_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
     V_T_device_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE);
 
-    Un_contact_G_Upstream = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE);
+    network.put("head_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE));
+    Un_contact_G_Upstream = network.get("head_output.grad").get();
 
-    Contact_G_Upstream = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("merged_heads.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    Contact_G_Upstream = network.get("merged_heads.grad").get();
 
-    dV = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE);
-    dP = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
+    network.put("value_heads.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE));
+    dV = network.get("value_heads.grad").get();
+    network.put("attn_probs.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
+    dP = network.get("attn_probs.grad").get();
 
     ppt = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
 
     // dQ and dK for the QK^T backpropagation
-    dQ = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE);
-    dK = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE);
+    network.put("query_heads.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE));
+    dQ = network.get("query_heads.grad").get();
+    network.put("key_heads.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE));
+    dK = network.get("key_heads.grad").get();
 
-    d_score_t = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
+    network.put("masked_scores.grad.transpose(-2, -1)", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
+    d_score_t = network.get("masked_scores.grad.transpose(-2, -1)").get();
 
     WkT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
     WvT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
@@ -97,44 +107,81 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     WV = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
     WQ = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
 
-    qUp = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
-    kUp = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
-    vUp = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("q_proj_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    qUp = network.get("q_proj_output.grad").get();
+    network.put("k_proj_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    kUp = network.get("k_proj_output.grad").get();
+    network.put("v_proj_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    vUp = network.get("v_proj_output.grad").get();
 
-    G_x_hat = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
 
-    dqWt = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
-    dkWt = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
-    dvWt = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("norm_output.grad  (dqWt + dkWt + dvWt)", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    G_x_hat = network.get("norm_output.grad  (dqWt + dkWt + dvWt)").get();
 
-    delta_beta = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
-    delta_gamma = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
+    network.put("grad_norm_output_from_q", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    dqWt = network.get("grad_norm_output_from_q").get();
 
-    dbias_lm_head_pred = std::make_unique<Tensor<float>>(std::vector<int>{vocab_size}, DEVICE);
+    network.put("grad_norm_output_from_k", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    dkWt = network.get("grad_norm_output_from_k").get();
+
+    network.put("grad_norm_output_from_v", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    dvWt = network.get("grad_norm_output_from_v").get();
+
+
+    network.put("layer_norm.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    delta_beta = network.get("layer_norm.bias.grad").get();
+
+    network.put("layer_norm.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    delta_gamma = network.get("layer_norm.weight.grad").get();
+
+    network.put("lm_head.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{vocab_size}, DEVICE));
+    dbias_lm_head_pred= network.get("lm_head.bias.grad").get();
+
 
     WoT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
 
-    dl_dh_output = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("attention_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    dl_dh_output = network.get("attention_output.grad").get();
 
-    d_add_residual_output = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("embedding_output.grad  (dx + dl_dh_output)", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    d_add_residual_output = network.get("embedding_output.grad  (dx + dl_dh_output)").get();
 
-    d_embedding = std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, d_model}, DEVICE);
 
-    d_bias_q = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
-    d_bias_k = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
-    d_bias_v = std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE);
+    network.put("token_embedding.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, d_model}, DEVICE));
+    d_embedding = network.get("token_embedding.weight.grad").get();
 
-    d_weight_q = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    d_weight_k = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    d_weight_v = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
+    network.put("q_proj.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    d_bias_q = network.get("q_proj.bias.grad").get();
 
-    d_weight_output_project = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
+    network.put("k_proj.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    d_bias_k = network.get("k_proj.bias.grad").get();
 
-    d_softmax_upstream = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
+    network.put("v_proj.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    d_bias_v = network.get("v_proj.bias.grad").get();
 
-    dx = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("q_proj.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    d_weight_q = network.get("q_proj.weight.grad").get();
+
+    network.put("k_proj.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    d_weight_k = network.get("k_proj.weight.grad").get();
+
+    network.put("v_proj.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    d_weight_v = network.get("v_proj.weight.grad").get();
+
+    network.put("out_proj.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    d_weight_output_project = network.get("out_proj.weight.grad").get();
+
+    network.put("out_proj.bias.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model}, DEVICE));
+    d_output_bias = network.get("out_proj.bias.grad").get();
+
+    network.put("masked_scores.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
+    d_softmax_upstream = network.get("masked_scores.grad").get();
+
+    network.put("grad_embedding_output_from_norm", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    dx = network.get("grad_embedding_output_from_norm").get();
 
     attn_head_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+
 }
 
 void AttentionInterface::softmaxAcrossProbabilityCrossEntropyLoss(float *probability, int *y) const {
@@ -311,8 +358,6 @@ void AttentionInterface::network_proxy() {
 void AttentionInterface::train(const int epoch) {
     float loss = 0.0f;
 
-    upstream_softmax_ce = network.get("logits.grad").get();
-
     for (int i = 0; i < epoch; ++i)
     {
         float loss_per_batch = 0.0f;
@@ -341,6 +386,7 @@ void AttentionInterface::train(const int epoch) {
 
             modelParameters.token_id = batch.x;
             modelParameters.attention_head = attention->getParams();
+            modelParameters.attention_head.d_output_bias = d_output_bias->get();
             modelParameters.lm_head = LinearParams{.Weight = lm_head->getWeightDevice(), .Bias = lm_head->getBiasDevice()};
             modelParameters.L = outCrossEntropyDevice->get();        // CE Out
             modelParameters.y_actual = yHotEncodeDeviceOut->get();   // (B, T, vocab_size) from actual
