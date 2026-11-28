@@ -38,6 +38,7 @@ add_executable(attention
         src/forward/embeddings.cpp
         src/forward/interface.cpp
         src/forward/layer_norm.cpp
+        src/forward/attention_head.cpp
 )
 
 set_target_properties(attention PROPERTIES

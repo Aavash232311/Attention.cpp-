@@ -563,7 +563,7 @@ extern "C"
         cudaDeviceSynchronize();
     }
 
-    void ReformBNTH_BTC(
+    void Reform_B_NTH_BTC(
         float *arr, // [batch_size, num_head, seq_len, d_head]
         float *out, // (B, T, C)
         int batch_size,

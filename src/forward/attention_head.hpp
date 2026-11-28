@@ -14,11 +14,11 @@
 extern "C" void vectorKernel(float *A, float *B, float *C, int N);
 extern "C" void ScalerDvisionElem(float *arr, int batch, int n_head, int seq_len, int head_dim);
 extern "C" void softmax(float *arr, float *out, int N, int seq_len, int n_head, int batch_size);
-extern "C" void QKmatmul(float *Q, float *Kt, float *out, int M, int N, int batch_size, int num_heads);
+extern "C" void QK_matmul(float *Q, float *Kt, float *out, int M, int N, int batch_size, int num_heads);
 extern "C" void UpperTriangularMasking(float *arr, float val, int batch_size, int n_head, int seq_len);
 extern "C" void QKVMatmulFinal(float *QK, float *V, float *out, int seq_len, int d_head, int n_head, int batch_size);
-extern "C" void ReformShapeWapper(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
-extern "C" void ReformBNTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
+extern "C" void ReformShapeWrapper(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
+extern "C" void Reform_B_NTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
 extern "C" void SwapNS(float *arr, float *out, int batch_size, int seq_len, int num_heads, int head_dim, bool reverse);
 class Attention
 {
@@ -38,36 +38,36 @@ public:
     std::unique_ptr<Linear> outputProj;
     std::unique_ptr<LayerNorm> layerNorm;
 
-    float *DeviceKt;
-    float *DeviceQ;
-    float *DeviceQKT;
+    float *DeviceKt{};
+    float *DeviceQ{};
+    float *DeviceQKT{};
     // shape is like B, num head, head_dim, seq_len
     float *BTC_MULTI_HEAD_BUFFER_HOST = nullptr; // most of this null pointer is unnecessary but ok does not hurt.
 
-    float *B_NUMHEAD_T_T; // QK^T host
+    float *B_NUM_HEAD_T_T; // QK^T host
 
-    float *B_NUMHEAD_SEQLEN_HEADDIM;
+    float *B_NUM_HEAD_SEQ_LEN_HEAD_DIM;
 
     bool debug = true;
 
-    float *deviceQKTSqrtD;
+    float *deviceQKTSqrtD{};
 
-    float *deviceSoftmaxOut;
+    float *deviceSoftmaxOut{};
 
     // QKV part allocation, Softmax(QK/sqrt(d_model)) V
-    float *QKVOutDeviceOut;
-    float *deviceValue;
+    float *QKVOutDeviceOut{};
+    float *deviceValue{};
 
     // Allocation for re-connecting the heads.
     float *BTCHost = nullptr;
-    float *BTCdevice;
+    float *BTC_device{};
     // same buffer for temp
 
 
-    float *residualOutDevice;
+    float *residualOutDevice{};
 
-    float *tempX;
-    float *x_device;
+    float *tempX{};
+    float *x_device{};
 
     // ----- Parameter required for standard attention backpropagation not the flash ------
     // at the learning stage of mine this is fine as well
@@ -77,40 +77,40 @@ public:
     // BUGS IN KERNEL ARE THAT QUIET ON TOP OF THIS INSANE
     // MATHEMATICS
 
-    float *softmax_qkv_out;
+    float *softmax_qkv_out{};
 
     float *S = nullptr;
     float *P = nullptr;
     float *O = nullptr;
-    float *value_mat;
+    float *value_mat{};
 
-    float *Q_cache;
-    float *K_cache;
+    float *Q_cache{};
+    float *K_cache{};
 
-    float *normalized_xt;
+    float *normalized_xt{};
     // after the normalization we feed that "x" into the QK,andV parameter.
 
-    float *doutput_bias;
+    float *d_output_bias{};
 
     // for backpropagation we need to cache this and transpose of x
     // that is needed for the local gradients of the weights.
-    float *output_porjection_x;
-    float *output_project_xt;
+    float *output_projection_x{};
+    float *output_project_xt{};
 
-    float *after_embedding_xt;
+    float *after_embedding_xt{};
 
-    float *normalized_x;
+    float *normalized_x{};
 
-    float *layer_norm_x;
+    float *layer_norm_x{};
     float *keyTransposedPrompt = nullptr;
     float *qktPrompt = nullptr;
-    float *softmaxedPormpt = nullptr;
+    float *softmaxedPrompt = nullptr;
     float *attnScorePrompt = nullptr;
     float *promptX = nullptr;
     float *promptResidualOut = nullptr;
     float *reformedShapePrompt = nullptr;
 
-    int *deviceX;
+    int *deviceX{};
 
     /**
      *
@@ -131,347 +131,26 @@ public:
         int num_heads,
         int seq_len,
         int batch_size,
-        bool debug)
-    {
+        bool debug);
 
-        this->d_model = d_model;
-        this->vocab_size = vocab_size;
-        this->num_heads = num_heads;
-        this->seq_len = seq_len;
-        this->batch_size = batch_size;
-        this->debug = debug;
-
-        // Its okay to free this in destructor because we are using this buffer through the duration of
-        // this object or iteration anyway.
-
-        this->embeddings = std::make_unique<Embeddings>(
-            this->d_model,
-            this->vocab_size,
-            this->seq_len,
-            this->batch_size,
-            debug);
-
-        // Lets seed Q,K,V
-        key = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-        query = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-        value = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-
-        outputProj = std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug);
-
-        layerNorm = std::make_unique<LayerNorm>(batch_size, seq_len, d_model);
-
-        this->head_dim = d_model / num_heads;
-
-        // --------- Buffer shape allocations -------------
-
-        // Q K^t matmul device and host allocation
-        cudaMalloc((void **)&DeviceKt, batch_size * num_heads * head_dim * seq_len * sizeof(float));
-        cudaMalloc((void **)&DeviceQ, batch_size * num_heads * head_dim * seq_len * sizeof(float));
-        cudaMalloc((void **)&DeviceQKT, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-
-        // Q K^T Host
-        BTC_MULTI_HEAD_BUFFER_HOST = (float *)malloc(batch_size * num_heads * head_dim * seq_len * sizeof(float));
-
-        cudaMalloc((void **)&deviceQKTSqrtD, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-        cudaMalloc((void **)&softmax_qkv_out, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        B_NUMHEAD_T_T = (float *)malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float)); // T,T end shape after QK^T
-
-        // for softmax's
-        // I do not deserve an internship so what, people who are doing this wont understand this so I am writing c++ to scare people off.
-        cudaMalloc((void **)&deviceSoftmaxOut, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-
-        cudaMalloc((void **)&QKVOutDeviceOut, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&deviceValue, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        B_NUMHEAD_SEQLEN_HEADDIM = (float *)malloc(batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        // Here we will start the memory allocation for (B,T,C) since after computation the shapes are brought back
-        this->BTCHost = static_cast<float *>(malloc(batch_size * seq_len * d_model * sizeof(float))); // we already have the in buffer allocation so I wont worry about that for right now., this is for output. we bring back the original shape.
-        cudaMalloc(reinterpret_cast<void **>(&BTCdevice), batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&tempX, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&residualOutDevice, batch_size * seq_len * d_model * sizeof(float));
-
-        // ---- S, P, O ---- are required for backpropagation allocate here according to required size.
-        S = (float *)malloc(seq_len * batch_size * num_heads * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&P, batch_size * num_heads * seq_len * seq_len * sizeof(float));
-
-        O = (float *)malloc(batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        // (B, n_head, T, head_dim) s
-        cudaMalloc((void **)&value_mat, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-        cudaMalloc((void **)&Q_cache, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-        cudaMalloc((void **)&K_cache, batch_size * num_heads * seq_len * head_dim * sizeof(float));
-
-        cudaMalloc((void **)&doutput_bias, d_model * sizeof(float));
-        cudaMalloc((void **)&x_device, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&output_porjection_x, batch_size * seq_len * d_model * sizeof(float));
-        cudaMalloc((void **)&output_project_xt, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&normalized_xt, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&normalized_x, batch_size * seq_len * d_model * sizeof(float));
-
-        cudaMalloc((void **)&layer_norm_x, batch_size * seq_len * d_model * sizeof(float));
-    };
-
-    ~Attention()
-    {
-
-        cudaFree(DeviceKt);
-        cudaFree(DeviceQ);
-        cudaFree(DeviceQKT);
-
-        cudaFree(softmax_qkv_out);
-
-        cudaFree(deviceQKTSqrtD);
-
-        (BTC_MULTI_HEAD_BUFFER_HOST != nullptr ? free(BTC_MULTI_HEAD_BUFFER_HOST) : void());
-
-        (BTCHost != nullptr ? free(BTCHost) : void());
-
-        // for prompt
-
-        (keyTransposedPrompt != nullptr ? cudaFree(keyTransposedPrompt) : cudaSuccess);
-        (qktPrompt != nullptr ? cudaFree(qktPrompt) : cudaSuccess);
-        (softmaxedPormpt != nullptr ? cudaFree(softmaxedPormpt) : cudaSuccess);
-        (attnScorePrompt != nullptr ? cudaFree(attnScorePrompt) : cudaSuccess);
-        (promptX != nullptr ? cudaFree(promptX) : cudaSuccess);
-        (promptResidualOut != nullptr ? cudaFree(promptResidualOut) : cudaSuccess);
-        (reformedShapePrompt != nullptr ? cudaFree(reformedShapePrompt) : cudaSuccess);
-
-        cudaFree(tempX);
-
-        cudaFree(deviceSoftmaxOut);
-        cudaFree(deviceValue);
-        cudaFree(QKVOutDeviceOut); // we could free in the individual method but if we never call them then its never free.
-
-        cudaFree(BTCdevice);
-        cudaFree(residualOutDevice);
-
-        cudaFree(doutput_bias);
-
-        free(B_NUMHEAD_T_T);
-        free(B_NUMHEAD_SEQLEN_HEADDIM);
-
-        free(S);
-        cudaFree(P);
-        free(O);
-        cudaFree(value_mat);
-
-        cudaFree(output_porjection_x);
-        cudaFree(output_project_xt);
-
-        cudaFree(normalized_xt);
-        cudaFree(normalized_x);
-
-        cudaFree(Q_cache);
-        cudaFree(K_cache);
-
-        cudaFree(layer_norm_x);
-    }
+    ~Attention();
 
 private:
-    void cacheInputForOutputProj(float *expandedPointer, float *compactCache)
-    {
-        ReformBNTH_BTC(
-            expandedPointer,
-            compactCache,
-            batch_size,
-            seq_len,
-            d_model,
-            num_heads,
-            head_dim);
-    }
-
+    void cacheInputForOutputProj(float *expandedPointer, float *compactCache) const;
 public:
     // This method divides by sqrt of d_model so that atlast forward logic in this program looks readable to a normal human being.
-    void scalerDvisionAcrossMat(float *QKt)
-    {
-        ScalerDvisionElem(
-            QKt,
-            batch_size,
-            num_heads,
-            seq_len,
-            head_dim);
-    }
+    void scalerDvisionAcrossMat(float *QKt) const;
 
-    template <typename T>
-    void releaseBin(T *key, std::string name, int n)
-    {
-        T *h_key = (T *)malloc(n * sizeof(T));
+    static void releaseBin(int *key, const std::string &name, int n);
+    static void releaseBin(float *key, const std::string &name, int n);
 
-        cudaMemcpy(h_key, key, n * sizeof(T), cudaMemcpyDeviceToHost);
-
-        bulkRelease<T>(
-            {{h_key, n * sizeof(T), name}});
-
-        free(h_key);
-    }
-
-    void originalMultiHeadedQKVShapeDebugger(float *Q, float *K, float *V)
-    {
-        releaseBin(Q, "q_org.bin", batch_size * seq_len * num_heads * head_dim);
-        releaseBin(K, "k_org.bin", batch_size * seq_len * num_heads * head_dim);
-        releaseBin(V, "v_org.bin", batch_size * seq_len * num_heads * head_dim);
-    }
-
-    void resehapedQKVShapeDebugger(float *Q, float *K, float *V)
-    {
-        releaseBin(Q, "q_reshaped.bin", batch_size * seq_len * num_heads * head_dim);
-        releaseBin(K, "k_reshaped.bin", batch_size * seq_len * num_heads * head_dim);
-        releaseBin(V, "v_reshaped.bin", batch_size * seq_len * num_heads * head_dim);
-    }
-
-    void masking(float *arr, float val)
-    {
-        UpperTriangularMasking(arr, val, batch_size, num_heads, seq_len);
-    }
+    void QKVShapeDebuggerReShaped(float *Q, float *K, float *V) const;
+    void originalMultiHeadedQKVShapeDebugger(float *Q, float *K, float *V) const;
+    void masking(float *arr, float val) const;
 
     // BEFORE (B, T, n_head, head_dim) AFTER: (B, T, C)
-    float *ReformShape(float *arr)
-    {
-        ReformShapeWapper(
-            arr,
-            BTCdevice,
-            batch_size,
-            seq_len,
-            d_model,
-            num_heads,
-            head_dim);
-
-        return BTCdevice;
-    }
-
-    float *attentionScore(float *x)
-    {
-        if (debug)
-            releaseBin(x, "embedding.bin", batch_size * seq_len * d_model);
-
-        cudaMemcpy(tempX, x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        if (debug)
-            releaseBin(tempX, "temp_x.bin", batch_size * seq_len * d_model);
-
-        // Layer normalization of x. Note: that the x pointer is modified.
-        layerNorm->forward(x);
-
-        cudaMemcpy(layer_norm_x, x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        if (debug)
-        {
-            releaseBin(x, "layer_norm_forward.bin", batch_size * seq_len * d_model);
-            releaseBin(layerNorm->getGammaDevice(), "gamma_device.bin", d_model);
-            releaseBin(layerNorm->getBeta(), "beta_device.bin", d_model);
-        }
-
-        // Linear transformation of QKV matrix
-        float *Q = query->forward(x);
-        float *K = key->forward(x);
-        float *V = value->forward(x);
-
-        // Capture (B,T,C) before reshapeHead reorders it into (B,H,T,D).
-        // Python views these original channels as (B,T,H,D).
-        if (debug)
-            originalMultiHeadedQKVShapeDebugger(Q, K, V);
-
-        // utils->printFlatArray3D(
-        //     Q,
-        //     batch_size,
-        //     seq_len,
-        //     d_model,
-        //     false,
-        //     "device"
-        // );
-
-        // (B, T, C) to (batch_size, num_head, seq_len, head_dim)
-        Q = query->reshapeHead();
-        K = key->reshapeHead();
-        V = value->reshapeHead();
-
-        // release one weight to check what's happening here.
-        // weights are generated equally right
-
-        if (debug)
-        {
-            releaseBin(query->getWeightDevice(), "attn_weight_q.bin", d_model * d_model);
-        }
-
-        // QKV cache
-        cudaMemcpy(Q_cache, Q, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
-        cudaMemcpy(K_cache, K, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
-        cudaMemcpy(value_mat, V, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        if (debug)
-            resehapedQKVShapeDebugger(Q, K, V);
-
-        // (batch_size, num_head, seq_len, head_dim) to (batch_size, num_head, head_dim, seq_len)
-        key->transposeKeyForAttnScore(DeviceKt);
-
-        if (debug)
-            releaseBin(DeviceKt, "tranposed_k.bin", batch_size * seq_len * num_heads * head_dim);
-
-        QKmatmul(Q, DeviceKt, DeviceQKT, seq_len, head_dim, batch_size, num_heads);
-
-        if (debug)
-            releaseBin(DeviceQKT, "qkt.bin", batch_size * seq_len * num_heads * seq_len);
-
-        scalerDvisionAcrossMat(DeviceQKT); // sqrt(head_dim)
-
-        if (debug)
-            releaseBin(DeviceQKT, "sqrt_d_head.bin", batch_size * seq_len * num_heads * seq_len);
-
-        // -1e9f
-        masking(DeviceQKT, -INFINITY);
-
-        if (debug)
-            releaseBin(DeviceQKT, "casual_masking.bin", batch_size * seq_len * num_heads * seq_len);
-
-        softmax(DeviceQKT, deviceSoftmaxOut, batch_size * num_heads * seq_len * seq_len, seq_len, num_heads, batch_size);
-
-        // cache P  = softmax(x)
-        cudaMemcpy(P, deviceSoftmaxOut, batch_size * seq_len * num_heads * seq_len * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        if (debug)
-            releaseBin(deviceSoftmaxOut, "softmaxed_attn.bin", batch_size * seq_len * num_heads * seq_len);
-
-        QKVMatmulFinal(
-            deviceSoftmaxOut, // (batch_size, num_head, seq_len, seq_len)
-            V,                // (batch_size, num_head, seq_len, head_dim)
-            softmax_qkv_out,    // (batch_size, num_head, seq_len, head_dim)
-            seq_len,
-            head_dim,
-            num_heads,
-            batch_size);
-
-        if (debug)
-            releaseBin(softmax_qkv_out, "attn_score.bin", batch_size * num_heads * seq_len * head_dim);
-
-        float *reformed_tensor = ReformShape(softmax_qkv_out);
-
-        if (debug)
-            releaseBin(reformed_tensor, "re_shaped_multi_head.bin", batch_size * seq_len * d_model);
-
-        cudaMemcpy(output_porjection_x, reformed_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        float *projectedBTC = outputProj->forward(reformed_tensor);
-
-        if (debug)
-            releaseBin(projectedBTC, "out_put_proj.bin", batch_size * seq_len * d_model);
-
-        float *residual_out = addResidual(projectedBTC, tempX);
-
-        if (debug)
-            releaseBin(residual_out, "final_attn_out.bin", batch_size * seq_len * d_model);
-
-        // utils->printFlatArray3D(residual_out, batch_size, seq_len, d_model, false, "device");
-        return residual_out;
-    }
+    float *ReformShape(float *arr) const;
+    float *attentionScore(float *x);
 
     /**
      *
@@ -481,26 +160,10 @@ public:
      *
      * @warning Used to train as this uses buffers initialized from the constructor.
      *
-     * @param`currentBatch, object Batch from data loader.
+     * @param currentBatch object Batch from data loader.
      * @return final (B,T,C) tensor
      */
-    float *forward(Batch currentBatch)
-    {
-        if (debug)
-            releaseBin(currentBatch.x, "batch.bin", batch_size * seq_len);
-
-        float *x = embeddings->forward(currentBatch);
-
-        // utils->printFlatArray2D(deviceX, batch_size, seq_len, "device");
-
-        float *attention_score = attentionScore(x);
-
-        //    utils->printFlatArray3D(attention_score, batch_size, seq_len, d_model, false, "device");
-
-        debug = false;
-
-        return attention_score;
-    };
+    float *forward(const Batch &currentBatch);
 
     void freePromptBuffers()
     {
@@ -514,8 +177,8 @@ public:
         keyTransposedPrompt = nullptr;
         cudaFree(qktPrompt);
         qktPrompt = nullptr;
-        cudaFree(softmaxedPormpt);
-        softmaxedPormpt = nullptr;
+        cudaFree(softmaxedPrompt);
+        softmaxedPrompt = nullptr;
         cudaFree(attnScorePrompt);
         attnScorePrompt = nullptr;
     }
@@ -524,7 +187,7 @@ public:
      *
      * @class Attention
      * @attention forward()
-     * @brief Forwrd pass to prompt
+     * @brief Forward pass to prompt
      *
      * @note I am too lazy to write the entire forward pass mechanism again.
      * Learned parameters do not depend on the batch.
@@ -532,126 +195,19 @@ public:
      * allocating, copying, or manipulating memory during training, as these
      * operations could significantly degrade performance.
      *
-     * @note This is a temporary solution. Once we desigh a mechanism to save and load
+     * @note This is a temporary solution. Once we design a mechanism to save and load
      * trained weight and bias to existing attention clas instance we will replace that with this.
      * For now just to get the end result I will overload many methods here.
      *
-     * @param x (B, T, C) tensor any batch
-     * @param T we can say this as block size. Length of token.
+     * @param prompt (B, T, C) tensor any batch
+     * @param prompt_seq_len we can say this as block size. Length of token.
      * @param B = 1 if we pass in the prompt to the transformer.
      * @return final (B,T,C) tensor
      */
-    float *forward(float *prompt, int B, int prompt_seq_len)
-    {
-        int T = prompt_seq_len;
+    float *forward(float *prompt, int B, int prompt_seq_len);
 
-        freePromptBuffers();
-        cudaMalloc(&promptX, B * T * d_model * sizeof(float));
-        cudaMalloc(&promptResidualOut, B * T * d_model * sizeof(float));
-        cudaMalloc(&reformedShapePrompt, B * T * d_model * sizeof(float));
-
-        cudaMemcpy(promptX, prompt, B * T * d_model * sizeof(float), cudaMemcpyDeviceToDevice);
-
-        layerNorm->forward(prompt, B, T);
-        // batch_size = 1, token_length = seq_len
-        float *Q = query->forward(prompt, B, T);
-        float *K = key->forward(prompt, B, T);
-        float *V = value->forward(prompt, B, T);
-
-        // multi headed attention
-        Q = query->reshapeHead(B, T); // (B, n_head, seq_len, head_dim)
-        K = key->reshapeHead(B, T);   // (B, n_head, seq_len, head_dim)
-        V = value->reshapeHead(B, T); // (B, n_head, seq_len, head_dim)
-
-        // This is completely okay for now.
-        // Not a method that high performing API would invoke.
-        cudaMalloc((void **)&keyTransposedPrompt, B * T * num_heads * head_dim * sizeof(float));
-        cudaMalloc((void **)&qktPrompt, B * num_heads * T * T * sizeof(float));
-        cudaMalloc((void **)&softmaxedPormpt, B * num_heads * T * T * sizeof(float));
-        cudaMalloc((void **)&attnScorePrompt, B * num_heads * T * head_dim * sizeof(float));
-
-        key->transposeKeyForAttnScore(keyTransposedPrompt, B, T);
-
-        QKmatmul(Q, keyTransposedPrompt, qktPrompt, T, head_dim, B, num_heads);
-        ScalerDvisionElem(qktPrompt, B, num_heads, T, head_dim);
-        UpperTriangularMasking(qktPrompt, -INFINITY, B, num_heads, T);
-
-        softmax(qktPrompt, softmaxedPormpt, B * num_heads * T * T, T, num_heads, B);
-
-        QKVMatmulFinal(softmaxedPormpt, V, attnScorePrompt, T, head_dim, num_heads, B);
-
-        ReformShapeWapper(
-            attnScorePrompt,
-            reformedShapePrompt,
-            B,
-            T,
-            d_model,
-            num_heads,
-            head_dim);
-
-        float *contact = outputProj->forward(reformedShapePrompt, B, T);
-        float *add = addResidual(contact, promptX, B, T);
-
-        return add;
-    }
-
-    float *addResidual(float *input, float *temp)
-    {
-
-        vectorKernel(input, temp, residualOutDevice, batch_size * seq_len * d_model);
-
-        return residualOutDevice;
-    }
-
-    float *addResidual(float *input, float *temp, int B, int T)
-    {
-        vectorKernel(input, temp, promptResidualOut, B * T * d_model);
-
-        return promptResidualOut;
-    }
-
-    AttentionParams attentionParameters; // just the reference so stack allocation is fine
-
-    AttentionParams getParamaters()
-    {
-
-        return {
-            S, // actual value copied from QKV
-            P,
-            O,
-            value_mat,
-
-            BTCdevice,
-            softmax_qkv_out,
-
-            Q_cache,
-            K_cache,
-
-            tempX, // last pointer my guess is this wont be modified anytime soon.
-            normalized_xt,
-            layer_norm_x,
-
-            layerNorm->getMean(),
-            layerNorm->getStdDev(),
-            layerNorm->getGammaDevice(),
-            layerNorm->getBeta(),
-
-            query->getWeightDevice(),
-            key->getWeightDevice(),
-            value->getWeightDevice(),
-
-            outputProj->getWeightDevice(),
-            outputProj->getBiasDevice(),
-
-            doutput_bias,
-
-            query->getBiasDevice(),
-            key->getBiasDevice(),
-            value->getBiasDevice(),
-
-            output_porjection_x,
-            output_project_xt,
-
-            embeddings->getEmbeddingParameterDevice()};
-    }
+    float *addResidual(float *input, float *temp) const;
+    float *addResidual(float *input, float *temp, int B, int T) const;
+    AttentionParams attentionParameters{}; // just the reference so stack allocation is fine
+    [[nodiscard]] AttentionParams getParams() const;
 };

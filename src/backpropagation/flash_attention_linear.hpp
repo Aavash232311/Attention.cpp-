@@ -10,7 +10,7 @@ using namespace std;
 extern "C" void wt_upstream(float *w, float *wt, int a, int b);
 extern "C" void dbias(float *G, float *dbias, int B, int T, int C, bool sync);
 extern "C" void dl_dh_upstream(float *A, float *B, float *C, int a, int b, int c, int d, bool sync);
-extern "C" void ReformBNTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
+extern "C" void Reform_B_NTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
 extern "C" void addThreeTensor(float *A, float *B, float *C, float *Out, int batch_size, int seq_len, int d_model);
 extern "C" void layernorm_backward(float *x, float *dx, float *G, float *mc, float *sdc, float *gamma, float *dgamma, float *dbeta, int B, int T, int C);
 extern "C" void addTwoTensor(float *A, float *B, float *Out, int batch_size, int seq_len, int d_model);
@@ -129,9 +129,9 @@ private:
         // dV =  P^T G              shape=(batch_size, num_heads, seq_len, head_dim)
 
         // dQ, dK, dV shape of (batch_size, num_head, seq_len, head_dim) to (batch_size, seq_len, d_model) output vUp, qUp, kUp
-        ReformBNTH_BTC(model_paramaters.dV, model_paramaters.vUp, batch_size, seq_len, d_model, num_heads, head_dim);
-        ReformBNTH_BTC(model_paramaters.dQ, model_paramaters.qUp, batch_size, seq_len, d_model, num_heads, head_dim);
-        ReformBNTH_BTC(model_paramaters.dK, model_paramaters.kUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_paramaters.dV, model_paramaters.vUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_paramaters.dQ, model_paramaters.qUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_paramaters.dK, model_paramaters.kUp, batch_size, seq_len, d_model, num_heads, head_dim);
 
         linearBackForQKV();
 

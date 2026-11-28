@@ -284,7 +284,7 @@ void AttentionInterface::train(const int epoch) {
                 loss_per_batch += this->utils->averageFlatStrip2D(outCrossEntropyHost->get(), batch_size * seq_len);
 
                 modelParameters.token_id = batch.x;
-                modelParameters.attention_head = attention->getParamaters();
+                modelParameters.attention_head = attention->getParams();
                 modelParameters.lm_head = LinearParams{.Weight = lm_head->getWeightDevice(), .Bias = lm_head->getBiasDevice()};
                 modelParameters.L = outCrossEntropyDevice->get();        // CE Out
                 modelParameters.y_actual = yHotEncodeDeviceOut->get();   // (B, T, vocab_size) from actual

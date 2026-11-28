@@ -416,7 +416,7 @@ __global__ void TransposeKernel(
 
 extern "C"
 {
-    void ReformShapeWapper(
+    void ReformShapeWrapper(
         float *arr, // [batch_size, T, n_head, d_head]
         float *out, // (B, T, C)
         int batch_size,
@@ -464,7 +464,7 @@ extern "C"
         cudaDeviceSynchronize();
     }
 
-    void QKmatmul(
+    void QK_matmul(
         float *Q,
         float *Kt,
         float *out,
