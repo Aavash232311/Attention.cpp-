@@ -13,7 +13,7 @@ using namespace std;
                             backpropagation through attention head
 */
 
-// Note:- out = x + attn(x) is just adding two pices together we will first do the backpropagation in the attention mechanism
+// Note:- out = x + attn(x) is just adding two pieces together we will first do the backpropagation in the attention mechanism
 // Lets go for S P O backpropagation here, its a mess but it is what it is.
 // Note:- FFN is ignored for the time being.
 // Note:- Python sanity check has helped me spot different kernel bugs
@@ -33,88 +33,53 @@ extern "C" void softmaxBackGradKernel(float *P, float *dY, float *out, int N, in
 class FlashAttention : virtual public AutoGradEngine
 {
 public:
-    float *d_scores_device;
+    float *d_scores_device{};
     /**
      * @class FlashAttention: AutoGradEngine
      * @brief Transposes last two dimension of 4D tensor PT
      * @note You are unwrapping the tensor in the kernel in a different sense so this x, y, z, z1 generic passing wont work here.
-     * ransposes last two dimension of 4D tensor.
+     * transposes last two dimension of 4D tensor.
      *
      * @note Re-used Kernel logic from linear.hpp
      */
-
-    void transpose4DLastTwoPT(
+    static void transpose4DLastTwoPT(
         float *arr_d,
         float *arr_d_out,
         int x,
         int y,
         int z,
-        int z1)
-    {
-        /*
-            Passed signature.
-
-            transpose4DLastTwoPT(
-            model_paramaters.attention_head.P, // (batch_size * num_heads * seq_len * seq_len )
-            model_paramaters.P_T_device,
-            model_paramaters.P_T_device_out,
-            batch_size, // according to the shape of P
-            num_heads,
-            seq_len,
-            seq_len);
-
-        */
-        TransposeKey(
-            arr_d,
-            arr_d_out,
-            y,  // num_heads
-            z1, // head_dim  (last dim, the one being moved)
-            x,  // batch_size
-            z,  // seq_len
-            false);
-    }
+        int z1);
 
     /**
      * @class FlashAttention: AutoGradEngine
      * @brief Transposes last two dimension of 4D tensor VT
      *
-     * ransposes last two dimension of 4D tensor.
+     * transposes last two dimension of 4D tensor.
      * @note You are unwrapping the tensor in the kernel in a different sense so this x, y, z, z1 generic passing wont work here.
      * @note Re-used Kernel logic from linear.hpp
      */
-
-    void transpose4DLastTwoVT(
+    static void transpose4DLastTwoVT(
         float *arr_d,
         float *arr_d_out,
         int x, //
         int y,
         int z,
-        int z1)
-    {
-        TransposeKey(
-            arr_d,
-            arr_d_out,
-            x,
-            y,
-            z,
-            z1,
-            false);
-    }
+        int z1);
 
-private: // Note-: very limied kernel opreations here so for readability I am passing args and params.
+private: // Note-: very limited kernel operations here so for readability I am passing args and params.
     /*
         Note:- Upstream gradient G, ignoring the FFN for now, even if not ignored this step would be still the same
-        if I am not wrong ofcourse because FFN are linears.
+        if I am not wrong ofcourse because FFN are liners.
 
         Shape of G : (B, T, C)
-        Shaoe of PT: (batch_size * num_heads * seq_len * seq_len )
+        Shoe of PT: (batch_size * num_heads * seq_len * seq_len )
 
-        Uncontact G for matrix multiplication. Remember uncontact does not changes the value,
+        In contact G for matrix multiplication. Remember contact does not changes the value,
         just re-arranges the tensor for us to be able to do the matrix multiplication easily.
 
     */
 
-    void multiHeadG(
+    static void multiHeadG(
         float *G, // (B, T, C)
         // note: its been months I don't remember how I wrote forward pass :)
         float *G_multi_headed, // (B, n_head, seq_len, head_dim)
@@ -122,85 +87,41 @@ private: // Note-: very limied kernel opreations here so for readability I am pa
         int head_dim,
         int batch_size,
         int d_model,
-        int seq_len)
-    {
-        multiHeadedAttention(
-            G,
-            G_multi_headed,
-            num_head,
-            head_dim,
-            batch_size,
-            d_model,
-            seq_len);
-    }
+        int seq_len);
 
-    void dv(
+    static void dv(
         float *PT, // (batch_size, num_heads, seq_len, seq_len )
         float *G,  // (B, n_head, seq_len, head_dim)
         float *dv, // (batch_size, num_heads, seq_len, head_dim)
         int batch_size,
         int num_heads,
         int seq_len,
-        int head_dim)
-    {
-        MatMul4D(
-            PT,
-            G,
-            dv,
-            1.0f,
-            batch_size,
-            num_heads,
-            seq_len,
-            seq_len,
-            head_dim);
-    }
+        int head_dim);
 
-    void dp(
+    static void dp(
         float *VT, // (B, n_head, head_dim, T)
         float *G,  // (B, n_head, T, head_dim)
         float *dp, //  (B, n_head, T, T)
         int batch_size,
         int num_heads,
         int seq_len,
-        int head_dim)
-    {
-        MatMul4D( // rememeber the order.
-            G,
-            VT,
-            dp,
-            1.0f,
-            batch_size,
-            num_heads,
-            seq_len,  // c
-            head_dim, // d
-            seq_len); // e
-    }
+        int head_dim);
 
     // Now we will have to deal with softmax part.
     // Here G is dl_dh if I am not wrong again I am old
-    void softmaxBackGrad(
-        float *P,   // (batch_sieq, num_head, seq_len, seq_len)
+    static void softmaxBackGrad(
+        float *P,   // (batch_seq, num_head, seq_len, seq_len)
         float *dY,  // (batch_size, num_head, seq_len, seq_len)
         float *out, // I believe its the same shape here.
-        int N,      // I belive this is supposed to be N of P
-        int btach_size,
+        int N,      // I believe this is supposed to be N of P
+        int batch_size,
         int seq_len,
-        int n_head)
-    {
-        softmaxBackGradKernel(
-            P,
-            dY,
-            out,
-            N,
-            batch_size,
-            seq_len,
-            n_head);
-    }
+        int n_head);
 
     // For S = QK^T part
     // I cannot think through optimization atm, lets get the model
-    // to output something and then we will suerely two another
-    // data science project to analyse kernel preformance.
+    // to output something and then we will surely two another
+    // data science project to analyse kernel performance.
 
     // anyway I will ignore optimization here,
     // even through its making me uncomfortable.
@@ -218,23 +139,11 @@ private: // Note-: very limied kernel opreations here so for readability I am pa
         int batch_size,
         int num_head,
         int seq_len,
-        int head_dim)
-    {
-        MatMul4D(
-            G,   //  (batch_size, num_head, seq_len, seq_len) = (a, b, c, d)
-            K,   // (batch_size, num_head, seq_len, head_dim)
-            out, // (batch_size, num_head, seq_len, head_dim)
-            N,   // scaling factor (1/squrt(dk))
-            batch_size,
-            num_heads,
-            seq_len,
-            seq_len,
-            head_dim);
-    }
+        int head_dim) const;
 
 public:
-    FlashAttention(int d_model, int vocab_size, int num_heads,
-                   int seq_len, int batch_size, bool debug, bool engine_run)
+    FlashAttention(const int d_model, const int vocab_size, const int num_heads,
+                   const int seq_len, const int batch_size, const bool debug, const bool engine_run)
         : AutoGradEngine(d_model, vocab_size, num_heads, seq_len, batch_size, debug, engine_run)
     {
     }
@@ -247,171 +156,5 @@ public:
     // dP = GV^T
 
     void opv_upstream_gradient(
-        Tensor4 shape) override
-    {
-
-        // Transposing P^T and V^T because they share common kernel logic.
-
-        if (debug) // release the default pointer.
-            pyDebuggerReleaseStage4();
-
-        // For P^T
-        transpose4DLastTwoPT(
-            model_params.attention_head.P, 
-            model_params.P_T_device_out, 
-            batch_size,                  
-            num_heads,
-            seq_len,
-            seq_len);
-
-        // if (debug)
-        // {
-        //     std::cout << "P from C++ itself" << std::endl;
-        //     utils->print2DMatrixLastTwo(model_paramaters.attention_head.P, batch_size, num_heads, seq_len, seq_len);
-        // }
-
-        // For V^T
-        transpose4DLastTwoVT(
-            model_params.attention_head.V, // (B, n_head, T, head_dim)
-            model_params.V_T_device_out, // (B, n_head, head_dim, T) out
-            num_heads,                       // according to the shape of P
-            head_dim,
-            batch_size,
-            seq_len);
-
-        // the upstream gradient G from our LM head ignoring the FFN is of shape (B, T, C)
-        // we need to re-arrange in terms of (batch_size, seq_len, num_head, head_dim)
-        // Remember:- this does not changes the values just the way of writing it, its flat anyway.
-        multiHeadG(
-            model_params.upstream_grad_output_proj,   // (B, T, C)
-            model_params.Uncontact_G_Upstream, // (B, n_head, seq_len, head_dim)
-            num_heads,
-            head_dim,
-            batch_size,
-            d_model,
-            seq_len);
-
-
-        // now we are doing to multiuply P^T G and G V^T
-
-        dv(
-            model_params.P_T_device_out,       // PT
-            model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
-            model_params.dV,                   // dv
-            batch_size,                            // batch_size
-            num_heads,                             // num_heads
-            seq_len,                               // seq_len
-            head_dim                               // head_dim
-        );
-
-        dp(
-            model_params.V_T_device_out,       // VT
-            model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
-            model_params.dP,                   // dp
-            batch_size,                            // batch_size
-            num_heads,                             // num_heads
-            seq_len,                               // seq_len
-            head_dim                               // head_dim
-        );
-
-        /*
-            It's been a while not, been through a lot so. Just a small re-cap
-
-            J(P1) = diag(P1) - P1^T P1  where P1 is exactly the one row of P = softmax(s) matrix and P1 diag is [seq_len, seq_len] dimension matrix,
-            and at the end we multiply that d(scores)_row = J(P1) @ dP_row is I am not wrong ofcourse.
-        */
-
-        if (debug)
-            pyDebuggerReleaseStage5();
-        // Note: the bug is here since the kerenl looks fine after I unit tested it on collab.
-        size_t soft_back_total = batch_size * num_heads * seq_len * seq_len;
-
-        softmaxBackGrad(
-            model_params.attention_head.P, // (B, H, T, T)
-            model_params.dP,               // (B, H, T, T)
-            model_params.d_softmax_upstream,  
-            soft_back_total,
-            batch_size,
-            seq_len,
-            num_heads);
-
-        // dQ, and dK gradient is from this so 
-        // I used using output project thats the bug-+ 
-
-        // Bug found pointer P is modified somewhere in the code.
-
-        if (debug)
-        {
-            // std::cout << "From the kernel itself " << std::endl;
-            // utils->print2DMatrixLastTwo(
-            //     G,
-            //     batch_size,
-            //     num_heads,
-            //     seq_len,
-            //     seq_len);
-
-            // what I like to see is P and dp at this point
-            // if any pointer is modified now that will tell me the root cause
-        }
-
-   
-
-        if (debug)
-            pyDebuggerReleaseStage6();
-
-        //  dQ = 1/sqrt(dk) GK
-        GolfKiloBackGrad(
-            1.0 / sqrtf((float)head_dim), // constant that I like to call
-            model_params.d_softmax_upstream,              // G (B, H, T, T)
-            model_params.attention_head.K_cache,
-            model_params.dQ, // (batch_size, num_head, seq_len, head_dim)
-            batch_size,
-            num_heads,
-            seq_len,
-            head_dim);
-
-        // beautiful not run to debug this but more hungry than ever now.
-
-        // G^T here without wrapper method, just do it.
-        TransposeKey(
-            model_params.d_softmax_upstream,
-            model_params.d_score_t,
-            num_heads,  // num_heads
-            seq_len,    // seq_len
-            batch_size, // batch_size
-            seq_len,    // seq_len
-            false);
-
-        // dK = G^T Q
-        MatMul4D(
-            model_params.d_score_t, //  (B, H, T, T)
-            model_params.attention_head.Q_cache, // (batch_size, num_head, seq_len, head_dim) 
-            model_params.dK,
-            1.0 / sqrtf((float)head_dim),
-            batch_size,
-            num_heads,
-            seq_len,
-            seq_len,
-            head_dim);
-
-        /*
-            Note: consider a linear function z = Wh + b
-
-            partial L / partial h = L/z w^T
-
-            Mathematical intuntion: We have currently not accounted for
-            linear transformation that goes into QKV now
-            we have already derviced the formula.
-
-            Gonna use 1 kernel re-peact the opreation 
-
-        */
-
-        NormLinearNet();
-
-
-
-        if (debug)
-            pyDebuggerReleaseStage7();
-    }
+        Tensor4 shape) override;
 };

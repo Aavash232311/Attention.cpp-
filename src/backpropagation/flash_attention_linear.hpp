@@ -7,12 +7,11 @@
 
 using namespace std;
 
-extern "C" void Reform_B_NTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
 extern "C" void addThreeTensor(float *A, float *B, float *C, float *Out, int batch_size, int seq_len, int d_model);
 extern "C" void layer_norm_backward(float *x, float *dx, float *G, float *mc, float *sdc, float *gamma, float *, float *, int B, int T, int C);
 extern "C" void addTwoTensor(float *A, float *B, float *Out, int batch_size, int seq_len, int d_model);
 extern "C" void updateTokenEmbedding(float *G, float *, int *token_ids, int batch_size, int seq_len, int d_model, int vocab_size);
-
+extern "C" void Reform_B_NTH_BTC(float *arr, float *out, int batch_size, int seq_len, int d_model, int num_head, int head_dim);
 
 class FlashAttentionLinear : virtual public AutoGradEngine
 {
