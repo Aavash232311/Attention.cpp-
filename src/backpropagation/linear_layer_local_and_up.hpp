@@ -61,6 +61,6 @@ public:
         float *dw, // local gradient W
         float *db, // local gradient bias
         float *dx, // local gradient x
-        const bool special_case = false,
-        const bool transpose_x = true) const;
+        bool special_case = false,
+        bool transpose_x = true) const;
 };

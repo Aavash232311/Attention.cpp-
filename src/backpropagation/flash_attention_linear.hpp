@@ -39,8 +39,8 @@ private:
         // three q,k,and v linear.
 
         lm_head_transpose_h(
-            model_paramaters.attention_head.normalized_x,
-            model_paramaters.attention_head.normalized_xt,
+            model_params.attention_head.normalized_x,
+            model_params.attention_head.normalized_xt,
             batch_size,
             seq_len,
             d_model);
@@ -49,38 +49,38 @@ private:
         // backpropagation done.
 
         linearBack->backward(
-            model_paramaters.attention_head.normalized_x,
-            model_paramaters.qUp,
-            model_paramaters.attention_head.device_WQ,
-            model_paramaters.WqT,
-            model_paramaters.attention_head.normalized_xt,
-            model_paramaters.d_weight_q,
-            model_paramaters.d_bias_q,
-            model_paramaters.dqWt,
+            model_params.attention_head.normalized_x,
+            model_params.qUp,
+            model_params.attention_head.device_WQ,
+            model_params.WqT,
+            model_params.attention_head.normalized_xt,
+            model_params.d_weight_q,
+            model_params.d_bias_q,
+            model_params.dqWt,
             false,
             false);
 
         linearBack->backward(
-            model_paramaters.attention_head.normalized_x,
-            model_paramaters.kUp,
-            model_paramaters.attention_head.device_WK,
-            model_paramaters.WkT,
-            model_paramaters.attention_head.normalized_xt,
-            model_paramaters.d_weight_k,
-            model_paramaters.d_bias_k,
-            model_paramaters.dkWt,
+            model_params.attention_head.normalized_x,
+            model_params.kUp,
+            model_params.attention_head.device_WK,
+            model_params.WkT,
+            model_params.attention_head.normalized_xt,
+            model_params.d_weight_k,
+            model_params.d_bias_k,
+            model_params.dkWt,
             false,
             false);
 
         linearBack->backward(
-            model_paramaters.attention_head.normalized_x,
-            model_paramaters.vUp,
-            model_paramaters.attention_head.device_WV,
-            model_paramaters.WvT,
-            model_paramaters.attention_head.normalized_xt,
-            model_paramaters.d_weight_v,
-            model_paramaters.d_bias_v,
-            model_paramaters.dvWt,
+            model_params.attention_head.normalized_x,
+            model_params.vUp,
+            model_params.attention_head.device_WV,
+            model_params.WvT,
+            model_params.attention_head.normalized_xt,
+            model_params.d_weight_v,
+            model_params.d_bias_v,
+            model_params.dvWt,
             false,
             false);
 
@@ -118,9 +118,9 @@ private:
         // cudaMemcpy(model_paramaters.WV, model_paramaters.attention_head.host_WV, d_model * d_model * sizeof(float), cudaMemcpyHostToDevice);
 
         // reanspose shape (C, C) -> (C, C) output variabel WKT, WqT, WvT
-        wt_upstream(model_paramaters.attention_head.device_WK, model_paramaters.WkT, d_model, d_model);
-        wt_upstream(model_paramaters.attention_head.device_WQ, model_paramaters.WqT, d_model, d_model);
-        wt_upstream(model_paramaters.attention_head.device_WV, model_paramaters.WvT, d_model, d_model); // out shape (d_mdoel, d_model)
+        wt_upstream(model_params.attention_head.device_WK, model_params.WkT, d_model, d_model);
+        wt_upstream(model_params.attention_head.device_WQ, model_params.WqT, d_model, d_model);
+        wt_upstream(model_params.attention_head.device_WV, model_params.WvT, d_model, d_model); // out shape (d_mdoel, d_model)
 
         // recalling the shape here
 
@@ -129,22 +129,22 @@ private:
         // dV =  P^T G              shape=(batch_size, num_heads, seq_len, head_dim)
 
         // dQ, dK, dV shape of (batch_size, num_head, seq_len, head_dim) to (batch_size, seq_len, d_model) output vUp, qUp, kUp
-        Reform_B_NTH_BTC(model_paramaters.dV, model_paramaters.vUp, batch_size, seq_len, d_model, num_heads, head_dim);
-        Reform_B_NTH_BTC(model_paramaters.dQ, model_paramaters.qUp, batch_size, seq_len, d_model, num_heads, head_dim);
-        Reform_B_NTH_BTC(model_paramaters.dK, model_paramaters.kUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_params.dV, model_params.vUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_params.dQ, model_params.qUp, batch_size, seq_len, d_model, num_heads, head_dim);
+        Reform_B_NTH_BTC(model_params.dK, model_params.kUp, batch_size, seq_len, d_model, num_heads, head_dim);
 
         linearBackForQKV();
 
         // Problem with this matmul kernel but I will look at it, its been a rough week
 
         // matirx multiplication, shape BTC, CC, CC
-        dl_dh_upstream(model_paramaters.qUp, model_paramaters.WqT, model_paramaters.dqWt, batch_size, seq_len, d_model, d_model, true);
-        dl_dh_upstream(model_paramaters.kUp, model_paramaters.WkT, model_paramaters.dkWt, batch_size, seq_len, d_model, d_model, true);
+        dl_dh_upstream(model_params.qUp, model_params.WqT, model_params.dqWt, batch_size, seq_len, d_model, d_model, true);
+        dl_dh_upstream(model_params.kUp, model_params.WkT, model_params.dkWt, batch_size, seq_len, d_model, d_model, true);
 
-        dl_dh_upstream(model_paramaters.vUp, model_paramaters.WvT, model_paramaters.dvWt, batch_size, seq_len, d_model, d_model, true);
+        dl_dh_upstream(model_params.vUp, model_params.WvT, model_params.dvWt, batch_size, seq_len, d_model, d_model, true);
 
         // pass in the compact shape (B,T,C)
-        addThreeTensor(model_paramaters.dqWt, model_paramaters.dkWt, model_paramaters.dvWt, model_paramaters.G_x_hat, batch_size, seq_len, d_model);
+        addThreeTensor(model_params.dqWt, model_params.dkWt, model_params.dvWt, model_params.G_x_hat, batch_size, seq_len, d_model);
 
         /***
          * @warning the first arguement pointer is modified here.
@@ -152,14 +152,14 @@ private:
          *
          */
         layernorm_backward(
-            model_paramaters.attention_head.x,
-            model_paramaters.dx,
-            model_paramaters.G_x_hat,
-            model_paramaters.attention_head.mean_cache,
-            model_paramaters.attention_head.std_dev_cache,
-            model_paramaters.attention_head.gamma,
-            model_paramaters.dgamma,
-            model_paramaters.debeta,
+            model_params.attention_head.x,
+            model_params.dx,
+            model_params.G_x_hat,
+            model_params.attention_head.mean_cache,
+            model_params.attention_head.std_dev_cache,
+            model_params.attention_head.gamma,
+            model_params.dgamma,
+            model_params.debeta,
             batch_size,
             seq_len,
             d_model);
@@ -170,18 +170,18 @@ private:
 
         // my anxiety and lack of sleep has caused be to do many simple mistakes recently :)
         addTwoTensor(
-            model_paramaters.dl_dh_output,
-            model_paramaters.dx,
-            model_paramaters.d_add_residual_output,
+            model_params.dl_dh_output,
+            model_params.dx,
+            model_params.d_add_residual_output,
             batch_size,
             seq_len,
             d_model);
 
         // update the embedding gradient
         updateTokenEmbedding(
-            model_paramaters.d_add_residual_output,
-            model_paramaters.d_embedding,
-            model_paramaters.token_id,
+            model_params.d_add_residual_output,
+            model_params.d_embedding,
+            model_params.token_id,
             batch_size,
             seq_len,
             d_model,

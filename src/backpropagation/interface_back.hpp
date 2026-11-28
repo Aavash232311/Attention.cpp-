@@ -12,39 +12,24 @@
 #include "../include/netattention.hpp"
 
 
-// ----------- Backpropgation ------------------------
+// ----------- Backpropagation ------------------------
 extern "C" void upstream_dl_dz(float *actual, float *predicted, float *delta, int B, int T, int C);
-extern "C" void lm_head_transpose_h(float *h, float *out, int B, int T, int C);
-extern "C" void dl_dw_upstream(float *h_t, float *delta, float *out, int B, int T, int C, int vocab_size);
-extern "C" void wt_upstream(float *w, float *wt, int d_model, int vocab_size);
-extern "C" void dl_dh_upstream(float *detla, float *wt, float *out, int B, int T, int C, int vocab_size, bool sync);
-extern "C" void dbias(float *G, float *dbias, int B, int T, int C, bool sync);
-// ---- Paramaters for our custom backgrad engine -----
+// ---- Parameters for our custom background engine -----
 
 /*
-    For performace reason we do not move the data between VRAM and RAM.
+    For performance reason we do not move the data between V-RAM and RAM.
     So to reduce the cudaMemcpy we use the globally allocated memory
     To print and debug this in low level code is is equally important
     we create a temp array in CPU to see it.
 
 */
-template <typename PrintFunc>
-void DebugBuffer(size_t count, PrintFunc print)
-{
-    float *temp = new float[count];
 
-    // Fill temp somehow (e.g. cudaMemcpy)
-
-    print(temp, count);
-
-    delete[] temp;
-}
 
 // The chain rule
 class AutoGradEngine
 {
 protected:
-    FlashAttentionPointers model_paramaters;
+    FlashAttentionPointers model_params{};
 
     bool debug = true;
 
@@ -63,49 +48,31 @@ protected:
 private:
     // ----------- TEMPORARY DEBUGGER SCRIPT ---------------------
 
-    // B,T,C shape use if you want to see and inspeace device
-    void DebugBTCFlatArray3D(
-        float *d_arr,
+    // B,T,C shape use if you want to see and inspect device
+    static void DebugBTCFlatArray3D(
+        const float *d_arr,
         int B,
         int T,
         int C // vocab size
-    )
-    {
-        float *h_arr = (float *)malloc(B * T * C * sizeof(float));
-
-        cudaMemcpy(h_arr, d_arr, B * T * C * sizeof(float), cudaMemcpyDeviceToHost);
-
-        utils->printLastOneOf3D(h_arr, B, T, C);
-
-        free(h_arr);
-    }
-
-    // REMEMBER BESIDE ME NO ONE WILL EVEERRRRR READ THIS CODE
-    // IF ITS DIRTY THEN I WILL HANDLE ITTTT.
+    ) ;
+    // REMEMBER BESIDE ME NO ONE WILL EVER READ THIS CODE
+    // IF ITS DIRTY THEN I WILL HANDLE IT.
 
     // This is from the endless marching of time
     // from the universe.
     // sure dbias is delta but this won't sum it don't know
     // why did I wrote it like that.
-    void dl_dz_upstream_gradient( // delta
+    static void dl_dz_upstream_gradient( // delta
         float *actual,            // (B, T, vocab_size) on device
         float *predicted,         // (B, T, vocab_size) on device
         float *delta,             // (B, T, vocab_size) on device upstream gradient
         int B,
         int T,
-        int vocab_size)
-    {
-        // interfaceback.md derivation using the chain rule of derivative
-        upstream_dl_dz( // dl_dz is partial derivative
-            actual,
-            predicted,
-            delta,
-            B,
-            T,
-            vocab_size);
-    }
+        int vocab_size);
 
 public:
+    virtual ~AutoGradEngine() = default;
+
     bool engine_run;
     AutoGradEngine(
         int d_model,
@@ -114,30 +81,7 @@ public:
         int seq_len,
         int batch_size,
         bool debug,
-        bool engine_run)
-    {
-        this->d_model = d_model;
-        this->vocab_size = vocab_size;
-        this->num_heads = num_heads;
-        this->seq_len = seq_len;
-        this->batch_size = batch_size;
-        this->debug = debug;
-        this->engine_run = engine_run;
-
-        this->head_dim = d_model / num_heads;
-
-        linearBack = std::make_unique<LinearLayerBackpropagation>(
-            batch_size,
-            seq_len,
-            d_model,
-            vocab_size,
-            debug,
-            engine_run);
-
-        // NOTE- Memory allocation in RAM or VRAM is done per epoch if done here
-        // huritng the performace, allocate and re-use ones from the attention
-        // consturcotr and pass as a buffer.
-    }
+        bool engine_run);
 
     // ---------- child methods -----------------
 
@@ -160,101 +104,5 @@ public:
     virtual void weightTransposeAttn() {}
     virtual void outputProj() {}
 
-    void backprop(
-        const FlashAttentionPointers &paramaters)
-    {
-        this->model_paramaters = paramaters;
-
-        // if (debug)
-        // {
-        //     utils->printFlatArray2D(
-        //         model_paramaters.w_host,
-        //         d_model,
-        //         vocab_size);
-        // }
-
-        dl_dz_upstream_gradient(
-            paramaters.y_actual, // Note:- these are on device
-            paramaters.y_predicted,
-            paramaters.upsteram_out_softmax_ce, // delta
-            batch_size,
-            seq_len,
-            vocab_size);
-
-
-
-        if (debug)
-            pyDebuggerReleaseStage1();
-
-        if (debug)
-        {
-
-            // float *h = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
-            // cudaMemcpy(h, model_paramaters.device_h, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-
-            // std::cout << "x from the host " << std::endl;
-            // utils->printFlatArray3D(model_paramaters.h, batch_size, seq_len, d_model);
-
-            // std::cout << "x from the device" << std::endl;
-            // utils->printFlatArray3D(h, batch_size, seq_len, d_model);
-
-            // free(h);
-        }
-
-        linearBack->backward(
-            paramaters.final_attn_tensor,
-            model_paramaters.upsteram_out_softmax_ce,
-            paramaters.weight_lm_head,
-            paramaters.wt_lm_head_deice,
-            paramaters.xt_device,
-            paramaters.dweight_lm_head,
-            paramaters.dbias_lm_head_pred,
-            paramaters.dl_dh_output,
-            true,
-            true);
-
-        if (debug)
-            pyDebuggerReleaseStage3();
-
-        // Now we will take care about the output_proj
-        // Contact_G_Upstream = upstream gradient from the interface
-
-        outputProj();
-
-        // // Calls the backpropagation for the attention head items
-        opv_upstream_gradient({batch_size, seq_len, vocab_size});
-        // Ignoring the FFN for now we will call the flash attention layer.
-
-        // if (debug)
-        // {
-
-        //     // here we swap the dimension from (B, T, d_model) to (B, d_model, T)
-        //     std::cout << "h^T Shape (B, C, T)" << std::endl;
-        //     utils->printFlatArray3D(paramaters.h, batch_size, d_model, seq_len);
-        // }
-
-        if (debug)
-        {
-            // std::cout << "Predicted" << std::endl;
-            // DebugBTCFlatArray3D(paramaters.y_predicted, batch_size, seq_len, vocab_size);
-
-            // std::cout << "Actual" << std::endl;
-            // DebugBTCFlatArray3D(paramaters.y_actual, batch_size, seq_len, vocab_size);
-
-            // std::cout << "dl_dz detla" << std::endl;
-            // utils->printLastOneOf3D(paramaters.dl_dz_out_host,
-            //     batch_size,
-            //     seq_len,
-            //     vocab_size
-            // );
-
-            // std::cout << "Actual proballity" << std::endl;
-            // utils->printFlatArray3D(paramaters.y_actual, batch_size, seq_len, vocab_size);
-
-            // std::cout << "Predicted proballity" << std::endl;
-            // utils->printFlatArray3D(paramaters.y_predicted, batch_size, seq_len, vocab_size);
-        }
-
-        debug = false;
-    }
+    void backprop(const FlashAttentionPointers &parameters);
 };

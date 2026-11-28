@@ -53,10 +53,10 @@ public:
         float *x_host = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
 
         // happens only one that that also for debugging so it should be fine.
-        cudaMemcpy(host_y_actual, model_paramaters.y_actual, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(host_y_prediced, model_paramaters.y_predicted, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(dl_dz_out_host, model_paramaters.upsteram_out_softmax_ce, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(x_host, model_paramaters.final_attn_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(host_y_actual, model_params.y_actual, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(host_y_prediced, model_params.y_predicted, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dl_dz_out_host, model_params.upsteram_out_softmax_ce, batch_size * seq_len * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(x_host, model_params.final_attn_tensor, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>({{host_y_actual, batch_size * seq_len * vocab_size, "y_actual.bin"},
                             {host_y_prediced, batch_size * seq_len * vocab_size, "y_prediced.bin"},
@@ -103,7 +103,7 @@ public:
        // copy w^T to host for the python script to read the binary
 
         float *dl_dw_host = (float *)malloc(batch_size * d_model * vocab_size * sizeof(float));
-        cudaMemcpy(dl_dw_host, model_paramaters.dweight_lm_head, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dl_dw_host, model_params.dweight_lm_head, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
 
         // In this fix, we have ignored the host memory as it is expensive to move data back and fourth
         // between the PCIE express BUS.
@@ -112,7 +112,7 @@ public:
 
         float *transposed_h = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
 
-        cudaMemcpy(transposed_h, model_paramaters.xt_device, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(transposed_h, model_params.xt_device, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         // This H is the one that got transpoed and my head is spinning round and round here.
         bulkRelease<float>({
@@ -126,10 +126,10 @@ public:
         float *bias_lm_head_host = (float *)malloc(vocab_size * sizeof(float));
         float *w_host = (float *)malloc(d_model * vocab_size * sizeof(float));
 
-        cudaMemcpy(wt_host, model_paramaters.wt_lm_head_deice, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(dl_dh_host, model_paramaters.dl_dh_output, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(bias_lm_head_host, model_paramaters.dbias_lm_head_pred, vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(w_host, model_paramaters.weight_lm_head, vocab_size * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(wt_host, model_params.wt_lm_head_deice, d_model * vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dl_dh_host, model_params.dl_dh_output, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(bias_lm_head_host, model_params.dbias_lm_head_pred, vocab_size * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(w_host, model_params.weight_lm_head, vocab_size * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>(
             {{wt_host, d_model * vocab_size, "wt.bin"},
@@ -162,8 +162,8 @@ public:
         float *P_host = (float *)malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float));
         float *V_host = (float *)malloc(batch_size * num_heads * seq_len * head_dim * sizeof(float));
 
-        cudaMemcpy(P_host, model_paramaters.attention_head.P, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(V_host, model_paramaters.attention_head.V, batch_size * num_heads * seq_len * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(P_host, model_params.attention_head.P, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(V_host, model_params.attention_head.V, batch_size * num_heads * seq_len * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>(
             {
@@ -194,12 +194,12 @@ public:
         float *Pt = (float *)malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float));
         float *Vt = (float *)malloc(batch_size * num_heads * head_dim * seq_len * sizeof(float));
 
-        cudaMemcpy(UncG_host, model_paramaters.Uncontact_G_Upstream, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(dP, model_paramaters.dP, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(dV, model_paramaters.dV, batch_size * num_heads * seq_len * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(UncG_host, model_params.Uncontact_G_Upstream, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dP, model_params.dP, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dV, model_params.dV, batch_size * num_heads * seq_len * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(Pt, model_paramaters.P_T_device_out, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(Vt, model_paramaters.V_T_device_out, batch_size * num_heads * head_dim * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(Pt, model_params.P_T_device_out, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(Vt, model_params.V_T_device_out, batch_size * num_heads * head_dim * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>(
             {{Pt, batch_size * num_heads * seq_len * seq_len, "pt.bin"},
@@ -227,7 +227,7 @@ public:
     void pyDebuggerReleaseStage6()
     {
         float *G = (float *)malloc(batch_size * num_heads * seq_len * seq_len * sizeof(float));
-        cudaMemcpy(G, model_paramaters.d_softmax_upstream, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(G, model_params.d_softmax_upstream, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
 
         // Note:- in P = softmax(S)
         // Normal to see bunch of zeros because of softmax
@@ -271,15 +271,15 @@ public:
         float *std_dev_host = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
         float *gamma_host = (float *)malloc(d_model * sizeof(float));
 
-        cudaMemcpy(dQ_host, model_paramaters.dQ, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(dK_host, model_paramaters.dK, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(Q_host, model_paramaters.attention_head.Q_cache, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(K_host, model_paramaters.attention_head.K_cache, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_score_t, model_paramaters.d_score_t, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dQ_host, model_params.dQ, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dK_host, model_params.dK, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(Q_host, model_params.attention_head.Q_cache, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(K_host, model_params.attention_head.K_cache, batch_size * seq_len * num_heads * head_dim * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_score_t, model_params.d_score_t, batch_size * num_heads * seq_len * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(mean_host, model_paramaters.attention_head.mean_cache, batch_size * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(std_dev_host, model_paramaters.attention_head.std_dev_cache, batch_size * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(gamma_host, model_paramaters.attention_head.gamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(mean_host, model_params.attention_head.mean_cache, batch_size * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(std_dev_host, model_params.attention_head.std_dev_cache, batch_size * seq_len * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(gamma_host, model_params.attention_head.gamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>(
             {{dQ_host, batch_size * seq_len * num_heads * head_dim, "dq.bin"},
@@ -343,21 +343,21 @@ public:
         d_delta_beta = (float *)malloc(d_model * sizeof(float));
         d_delta_gamma = (float *)malloc(d_model * sizeof(float));
 
-        cudaMemcpy(WQT, model_paramaters.WqT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(WKT, model_paramaters.WkT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(WVT, model_paramaters.WvT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(WQT, model_params.WqT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(WKT, model_params.WkT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(WVT, model_params.WvT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(upQ, model_paramaters.qUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(upK, model_paramaters.kUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(upV, model_paramaters.vUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(upQ, model_params.qUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(upK, model_params.kUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(upV, model_params.vUp, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(G_x_hat_host, model_paramaters.G_x_hat, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(G_x_hat_host, model_params.G_x_hat, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(layer_norm_x, model_paramaters.dx, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_beta, model_paramaters.attention_head.beta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(layer_norm_x, model_params.dx, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_beta, model_params.attention_head.beta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(d_delta_beta, model_paramaters.debeta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_delta_gamma, model_paramaters.dgamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_delta_beta, model_params.debeta, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_delta_gamma, model_params.dgamma, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         // // Also release the weight should be on host from Linear class, Later we will think of a way to
         // // reduce memory copy on PCIe BUS which is costly under each epoch.
@@ -398,17 +398,17 @@ public:
 
         // Funny that I tried to ducktape this heap corruption but the problem was wrong host allocation for dbias in the CPU
 
-        cudaMemcpy(host_WQ, model_paramaters.attention_head.device_WQ, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(host_WQ, model_params.attention_head.device_WQ, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err1 = cudaGetLastError();
         if (err1 != cudaSuccess)
             printf("After WQ copy: %s\n", cudaGetErrorString(err1));
 
-        cudaMemcpy(host_WK, model_paramaters.attention_head.device_WK, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(host_WK, model_params.attention_head.device_WK, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err2 = cudaGetLastError();
         if (err2 != cudaSuccess)
             printf("After WK copy: %s\n", cudaGetErrorString(err2));
 
-        cudaMemcpy(host_WV, model_paramaters.attention_head.device_WV, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(host_WV, model_params.attention_head.device_WV, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err3 = cudaGetLastError();
         if (err3 != cudaSuccess)
             printf("After WV copy: %s\n", cudaGetErrorString(err3));
@@ -444,26 +444,26 @@ public:
         float *output_porjection_x = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
         float *output_porjection_xt = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
 
-        cudaMemcpy(dweight_projection, model_paramaters.d_weight_output_project, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(weight, model_paramaters.attention_head.wo, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(output_porjection_x, model_paramaters.attention_head.output_porjection_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(output_porjection_xt, model_paramaters.attention_head.output_project_xt, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dweight_projection, model_params.d_weight_output_project, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(weight, model_params.attention_head.wo, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(output_porjection_x, model_params.attention_head.output_porjection_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(output_porjection_xt, model_params.attention_head.output_project_xt, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         cudaError_t err1 = cudaGetLastError();
         if (err1 != cudaSuccess)
             printf("After wo copy: %s\n", cudaGetErrorString(err1));
 
-        cudaMemcpy(weight_transpose, model_paramaters.WoT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(weight_transpose, model_params.WoT, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err2 = cudaGetLastError();
         if (err2 != cudaSuccess)
             printf("After woT copy: %s\n", cudaGetErrorString(err2));
 
-        cudaMemcpy(dattention, model_paramaters.upstream_grad_output_proj, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dattention, model_params.upstream_grad_output_proj, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err3 = cudaGetLastError();
         if (err3 != cudaSuccess)
             printf("After dattn_out copy: %s\n", cudaGetErrorString(err3));
 
-        cudaMemcpy(dcontact_bias, model_paramaters.attention_head.doutput_bias, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(dcontact_bias, model_params.attention_head.doutput_bias, d_model * sizeof(float), cudaMemcpyDeviceToHost);
         cudaError_t err4 = cudaGetLastError();
         if (err4 != cudaSuccess)
             printf("After wo_bias copy: %s\n", cudaGetErrorString(err4));
@@ -499,9 +499,9 @@ public:
         float *d_embedding = (float *)malloc(vocab_size * d_model * sizeof(float));
         int *token_ids_host = (int *)malloc(batch_size * seq_len * sizeof(float));
 
-        cudaMemcpy(d_embedding, model_paramaters.d_embedding, vocab_size * d_model * sizeof(float), cudaMemcpyHostToDevice);
-        cudaMemcpy(grad_host, model_paramaters.d_add_residual_output, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(token_ids_host, model_paramaters.token_id, batch_size * seq_len * sizeof(int), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_embedding, model_params.d_embedding, vocab_size * d_model * sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(grad_host, model_params.d_add_residual_output, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(token_ids_host, model_params.token_id, batch_size * seq_len * sizeof(int), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>(
             {{grad_host, batch_size * seq_len * d_model, "net_gradient_final.bin"},
@@ -532,20 +532,20 @@ public:
         float *normalized_x = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
         float *normalized_xt = (float *)malloc(batch_size * seq_len * d_model * sizeof(float));
 
-        cudaMemcpy(normalized_x, model_paramaters.attention_head.normalized_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(normalized_xt, model_paramaters.attention_head.normalized_xt, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(normalized_x, model_params.attention_head.normalized_x, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(normalized_xt, model_params.attention_head.normalized_xt, batch_size * seq_len * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(d_weight_q, model_paramaters.d_weight_q, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_weight_k, model_paramaters.d_weight_k, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_weight_v, model_paramaters.d_weight_v, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_weight_q, model_params.d_weight_q, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_weight_k, model_params.d_weight_k, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_weight_v, model_params.d_weight_v, d_model * d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(d_bias_q, model_paramaters.d_bias_q, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_bias_k, model_paramaters.d_bias_k, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(d_bias_v, model_paramaters.d_bias_v, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_bias_q, model_params.d_bias_q, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_bias_k, model_params.d_bias_k, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(d_bias_v, model_params.d_bias_v, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
-        cudaMemcpy(bias_q, model_paramaters.attention_head.bias_q, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(bias_k, model_paramaters.attention_head.bias_k, d_model * sizeof(float), cudaMemcpyDeviceToHost);
-        cudaMemcpy(bias_v, model_paramaters.attention_head.bias_v, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(bias_q, model_params.attention_head.bias_q, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(bias_k, model_params.attention_head.bias_k, d_model * sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(bias_v, model_params.attention_head.bias_v, d_model * sizeof(float), cudaMemcpyDeviceToHost);
 
         bulkRelease<float>({{d_weight_q, d_model * d_model, "d_weight_q.bin"},
                             {d_weight_k, d_model * d_model, "d_weight_k.bin"},

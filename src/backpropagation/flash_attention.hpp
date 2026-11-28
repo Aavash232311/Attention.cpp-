@@ -257,8 +257,8 @@ public:
 
         // For P^T
         transpose4DLastTwoPT(
-            model_paramaters.attention_head.P, 
-            model_paramaters.P_T_device_out, 
+            model_params.attention_head.P, 
+            model_params.P_T_device_out, 
             batch_size,                  
             num_heads,
             seq_len,
@@ -272,8 +272,8 @@ public:
 
         // For V^T
         transpose4DLastTwoVT(
-            model_paramaters.attention_head.V, // (B, n_head, T, head_dim)
-            model_paramaters.V_T_device_out, // (B, n_head, head_dim, T) out
+            model_params.attention_head.V, // (B, n_head, T, head_dim)
+            model_params.V_T_device_out, // (B, n_head, head_dim, T) out
             num_heads,                       // according to the shape of P
             head_dim,
             batch_size,
@@ -283,8 +283,8 @@ public:
         // we need to re-arrange in terms of (batch_size, seq_len, num_head, head_dim)
         // Remember:- this does not changes the values just the way of writing it, its flat anyway.
         multiHeadG(
-            model_paramaters.upstream_grad_output_proj,   // (B, T, C)
-            model_paramaters.Uncontact_G_Upstream, // (B, n_head, seq_len, head_dim)
+            model_params.upstream_grad_output_proj,   // (B, T, C)
+            model_params.Uncontact_G_Upstream, // (B, n_head, seq_len, head_dim)
             num_heads,
             head_dim,
             batch_size,
@@ -295,9 +295,9 @@ public:
         // now we are doing to multiuply P^T G and G V^T
 
         dv(
-            model_paramaters.P_T_device_out,       // PT
-            model_paramaters.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
-            model_paramaters.dV,                   // dv
+            model_params.P_T_device_out,       // PT
+            model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
+            model_params.dV,                   // dv
             batch_size,                            // batch_size
             num_heads,                             // num_heads
             seq_len,                               // seq_len
@@ -305,9 +305,9 @@ public:
         );
 
         dp(
-            model_paramaters.V_T_device_out,       // VT
-            model_paramaters.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
-            model_paramaters.dP,                   // dp
+            model_params.V_T_device_out,       // VT
+            model_params.Uncontact_G_Upstream, // G uncontacted G (B, n_head, seq_len, head_dim)
+            model_params.dP,                   // dp
             batch_size,                            // batch_size
             num_heads,                             // num_heads
             seq_len,                               // seq_len
@@ -327,9 +327,9 @@ public:
         size_t soft_back_total = batch_size * num_heads * seq_len * seq_len;
 
         softmaxBackGrad(
-            model_paramaters.attention_head.P, // (B, H, T, T)
-            model_paramaters.dP,               // (B, H, T, T)
-            model_paramaters.d_softmax_upstream,  
+            model_params.attention_head.P, // (B, H, T, T)
+            model_params.dP,               // (B, H, T, T)
+            model_params.d_softmax_upstream,  
             soft_back_total,
             batch_size,
             seq_len,
@@ -362,9 +362,9 @@ public:
         //  dQ = 1/sqrt(dk) GK
         GolfKiloBackGrad(
             1.0 / sqrtf((float)head_dim), // constant that I like to call
-            model_paramaters.d_softmax_upstream,              // G (B, H, T, T)
-            model_paramaters.attention_head.K_cache,
-            model_paramaters.dQ, // (batch_size, num_head, seq_len, head_dim)
+            model_params.d_softmax_upstream,              // G (B, H, T, T)
+            model_params.attention_head.K_cache,
+            model_params.dQ, // (batch_size, num_head, seq_len, head_dim)
             batch_size,
             num_heads,
             seq_len,
@@ -374,8 +374,8 @@ public:
 
         // G^T here without wrapper method, just do it.
         TransposeKey(
-            model_paramaters.d_softmax_upstream,
-            model_paramaters.d_score_t,
+            model_params.d_softmax_upstream,
+            model_params.d_score_t,
             num_heads,  // num_heads
             seq_len,    // seq_len
             batch_size, // batch_size
@@ -384,9 +384,9 @@ public:
 
         // dK = G^T Q
         MatMul4D(
-            model_paramaters.d_score_t, //  (B, H, T, T)
-            model_paramaters.attention_head.Q_cache, // (batch_size, num_head, seq_len, head_dim) 
-            model_paramaters.dK,
+            model_params.d_score_t, //  (B, H, T, T)
+            model_params.attention_head.Q_cache, // (batch_size, num_head, seq_len, head_dim) 
+            model_params.dK,
             1.0 / sqrtf((float)head_dim),
             batch_size,
             num_heads,
