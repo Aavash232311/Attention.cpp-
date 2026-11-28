@@ -41,6 +41,12 @@ add_executable(attention
         src/forward/attention_head.cpp
 )
 
+# Host C++ sources include CUDA headers too. NVIDIA packages place them
+# under the toolkit directory rather than in the system include path.
+if(CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES)
+    target_include_directories(attention SYSTEM PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
+endif()
+
 set_target_properties(attention PROPERTIES
     CXX_STANDARD 17
     CXX_STANDARD_REQUIRED YES
