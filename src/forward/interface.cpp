@@ -44,20 +44,24 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     //   dataLoader = std::make_unique<DataLoader>(batch_size, data, seq_len, drop_last);
     lm_head = std::make_unique<Linear>(d_model, vocab_size, seq_len, batch_size, num_heads, debug);
 
-    DeviceSoftmaxBLin = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
     // Tensor<float> DeviceSoftmaxBLout(vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
-    DeviceSoftmaxBLout = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
+    network.put("softmax.buffer.cross_entrpy", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE));
+    DeviceSoftmaxBLout = network.get("softmax.buffer.cross_entrpy").get();
 
-    outCrossEntropyDevice = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len}, DEVICE); // (N) across all of the BT we will have the loss.
-    cudaMemset(outCrossEntropyDevice->get(), 0, batch_size * seq_len * sizeof(float));        // make it zero for the things that we are not touching.
+    // (N) across all of the BT we will have the loss.
+    network.put("cross_entropy.interface", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len}, DEVICE, true));
+    outCrossEntropyDevice = network.get("cross_entropy.interface").get();
 
     // YOU DO NEED THIS PART BECAUSE ANOTHER KERNEL FOR THE CROSS ENTROPY LOSS WILL BE USING THIS.
-    yHotEncodeDeviceOut = std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, seq_len, batch_size}, DEVICE); // (B, T)
-    cudaMemset(yHotEncodeDeviceOut->get(), 0, batch_size * seq_len * vocab_size * sizeof(float));        // make default 0
+    network.put("one_hot_encode_out", std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, seq_len, batch_size}, DEVICE, true));
+    yHotEncodeDeviceOut = network.get("one_hot_encode_out").get();
 
-    outCrossEntropyHost = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, HOST);
 
-    ht_device = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("cross_entropy.interface.device", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, HOST));
+    outCrossEntropyHost = network.get("cross_entropy.interface.device").get();
+
+    network.put("attention.out.tensor.final", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    ht_device = network.get("attention.out.tensor.final").get();
 
 
     network.put("lm_head.weight.grad", std::make_unique<Tensor<float>>(std::vector<int>{d_model, vocab_size}, DEVICE));
@@ -66,16 +70,26 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
 
     // ------------ for w in lm head --------------
 
-    w_out_d = std::make_unique<Tensor<float>>(std::vector<int>{d_model, vocab_size}, DEVICE);
+    network.put("weight.lm.head.grad",  std::make_unique<Tensor<float>>(std::vector<int>{d_model, vocab_size}, DEVICE));
+    w_out_d = network.get("weight.lm.head.grad").get();
+
 
     // ----- For flash attention kernel -------------------
-    S_device = std::make_unique<Tensor<float>>(std::vector<int>{seq_len, batch_size, num_heads, head_dim}, DEVICE);
-    P_device = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
-    O_device = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE);
+    network.put("attention.qkt", std::make_unique<Tensor<float>>(std::vector<int>{seq_len, batch_size, num_heads, head_dim}, DEVICE));
+    S_device = network.get("attention.qkt").get();
+
+    network.put("attention.softmaxed.output", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
+    P_device = network.get("attention.softmaxed.output").get();
+
+    network.put("attention.final_softmaxed_qkv", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE));
+    O_device = network.get("attention.final_softmaxed_qkv").get();
 
     // output, I know not the most efficient kernel or way but lets get to the end-result here first.
-    P_T_device_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE);
-    V_T_device_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE);
+    network.put("attention.softmax.transpose", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
+    P_T_device_out = network.get("attention.softmax.transpose").get();
+
+    network.put("attention.value.transpose", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, head_dim}, DEVICE));
+    V_T_device_out = network.get("attention.value.transpose").get();
 
     network.put("head_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, num_heads, head_dim}, DEVICE));
     Un_contact_G_Upstream = network.get("head_output.grad").get();
@@ -99,13 +113,25 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     network.put("masked_scores.grad.transpose(-2, -1)", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, num_heads, seq_len, seq_len}, DEVICE));
     d_score_t = network.get("masked_scores.grad.transpose(-2, -1)").get();
 
-    WkT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    WvT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    WqT = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
+    network.put("attention.weight.key.transpose", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    WkT = network.get("attention.weight.key.transpose").get();
 
-    Wk = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    WV = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
-    WQ = std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE);
+    network.put("attention.weight.value.transpose", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    WvT = network.get("attention.weight.value.transpose").get();
+
+    network.put("attention.weight.query.transpose", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    WqT = network.get("attention.weight.query.transpose").get();
+
+
+    network.put("attention.weight.key", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    Wk = network.get("attention.weight.key").get();
+
+    network.put("attention.weight.value", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    WV = network.get("attention.weight.value").get();
+
+    network.put("attention.weight.query", std::make_unique<Tensor<float>>(std::vector<int>{d_model, d_model}, DEVICE));
+    WQ = network.get("attention.weight.query").get();
+
 
     network.put("q_proj_output.grad", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
     qUp = network.get("q_proj_output.grad").get();
@@ -180,7 +206,8 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     network.put("grad_embedding_output_from_norm", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
     dx = network.get("grad_embedding_output_from_norm").get();
 
-    attn_head_out = std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE);
+    network.put("final.attention.cache", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, d_model}, DEVICE));
+    attn_head_out = network.get("final.attention.cache").get();
 
 }
 
@@ -309,51 +336,6 @@ void AttentionInterface::forward(const std::string& input, std::vector<char> &ch
 // Make this a temporary network mapper.
 // Later we will stack a differentiable network like a little lego
 // To make them modular.
-void AttentionInterface::network_proxy() {
-    // Store tensors in backward order.
-
-    // cross entropy output projection
-    // network.put("logits.grad", std::move(upstream_softmax_ce));
-    // network.put("lm_head.weight.grad", std::move(dl_dw_out_device));
-    // network.put("lm_head.bias.grad", std::move(dbias_lm_head_pred));
-    // network.put("attention_output.grad ", std::move(dl_dh_output));
-    //
-    // // attention output projection
-    // network.put("out_proj.weight.grad", std::move(d_weight_output_project));
-    // network.put("out_proj.bias.grad", std::move(attention->d_output_bias));
-    // network.put("merged_heads.grad", std::move(Contact_G_Upstream));
-    // network.put("head_output.grad", std::move(Un_contact_G_Upstream));
-    //
-    // // attention softmax QKV
-    // network.put("value_heads.grad", std::move(dV));
-    // network.put("attn_probs.grad", std::move(dP));
-    // network.put("masked_scores.grad", std::move(d_softmax_upstream));
-    // network.put("masked_scores.grad.transpose(-2, -1)", std::move(d_score_t));
-    // network.put("query_heads.grad", std::move(dQ));
-    // network.put("key_heads.grad", std::move(dK));
-    // network.put("q_proj_output.grad", std::move(qUp));
-    // network.put("k_proj_output.grad", std::move(kUp));
-    // network.put("v_proj_output.grad", std::move(vUp));
-    //
-    // // QKV projection weights and biases
-    // network.put("q_proj.weight.grad", std::move(d_weight_q));
-    // network.put("k_proj.weight.grad", std::move(d_weight_k));
-    // network.put("v_proj.weight.grad", std::move(d_weight_v));
-    // network.put("q_proj.bias.grad", std::move(d_bias_q));
-    // network.put("k_proj.bias.grad", std::move(d_bias_k));
-    // network.put("v_proj.bias.grad", std::move(d_bias_v));
-    //
-    // // Gradients flowing back into the LayerNorm output
-    // network.put("grad_norm_output_from_q", std::move(dqWt));
-    // network.put("grad_norm_output_from_k", std::move(dkWt));
-    // network.put("grad_norm_output_from_v", std::move(dvWt));
-    // network.put("norm_output.grad", std::move(G_x_hat)); // dqWt + dkWt + dvWt
-    //
-    // // LayerNorm parameter gradients and input gradient
-    // network.put("layer_norm.weight.grad", std::move(delta_gamma));
-    // network.put("layer_norm.bias.grad", std::move(delta_beta));
-    // network.put("grad_embedding_output_from_norm", std::move(dx));
-}
 
 void AttentionInterface::train(const int epoch) {
     float loss = 0.0f;
@@ -379,8 +361,6 @@ void AttentionInterface::train(const int epoch) {
 
             modelParameters.bias_lm_head = lm_head->getBiasDevice();
             softmaxAcrossProbabilityCrossEntropyLoss(prob, batch.y);
-
-            network_proxy();
 
             loss_per_batch += this->utils->averageFlatStrip2D(outCrossEntropyHost->get(), batch_size * seq_len);
 

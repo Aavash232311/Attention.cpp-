@@ -101,7 +101,7 @@ int main()
     model->forward(prompt, charPool);
 
     
-    helper->inspect();
+    // helper->inspect();
 
     const auto end = std::chrono::high_resolution_clock::now();
     cudaDeviceSynchronize(); // CPU is waiting for the GPU to finish

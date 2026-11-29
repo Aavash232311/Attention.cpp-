@@ -53,14 +53,14 @@ public:
     bool debug = true;
 
     // DEVICE SOFTMAX BEFORE CROSS ENTROPY LOSS IN
-    std::unique_ptr<Tensor<float>> DeviceSoftmaxBLin;
+
     // DEVICE SOFTMAX BEFORE CROSS ENTROPY LOSS OUT
-    std::unique_ptr<Tensor<float>> DeviceSoftmaxBLout;
+    Tensor<float>* DeviceSoftmaxBLout;
 
     // ALLOCATE MEMORY FOR Y
-    std::unique_ptr<Tensor<float>> yHotEncodeDeviceOut;
-    std::unique_ptr<Tensor<float>> outCrossEntropyDevice;
-    std::unique_ptr<Tensor<float>> outCrossEntropyHost;
+    Tensor<float>* yHotEncodeDeviceOut;
+    Tensor<float>* outCrossEntropyDevice;
+    Tensor<float>* outCrossEntropyHost;
     std::unique_ptr<AutogradEngineDebuggerRelease> autograd;
 
     // LOW LEVEL BY DESIGN IS LITTLE BIT MESSY COMES WITH A TRADE OFFS ANYWAY
@@ -72,29 +72,30 @@ public:
     FlashAttentionPointers modelParameters{};
 
     // ---------- Autograd engine declaration --------------------
-    std::unique_ptr<Tensor<float>> ht_device;
+    Tensor<float>* ht_device;
 
     // ---------- Autograd engine weight lm head ---------------------
-    std::unique_ptr<Tensor<float>> w_out_d;
+    Tensor<float>* w_out_d;
 
     // For the net gradient we also want to allocate for
     // WkT and WvT
 
-    std::unique_ptr<Tensor<float>> WkT;
-    std::unique_ptr<Tensor<float>> WvT;
-    std::unique_ptr<Tensor<float>> WqT;
+    Tensor<float>* WkT;
+    Tensor<float>* WvT;
+    Tensor<float>* WqT;
 
-    std::unique_ptr<Tensor<float>> Wk;
-    std::unique_ptr<Tensor<float>> WV;
-    std::unique_ptr<Tensor<float>> WQ;
+    Tensor<float>* Wk;
+    Tensor<float>* WV;
+    Tensor<float>* WQ;
 
     // ------------ Allocation has attention class ---------------------
-    std::unique_ptr<Tensor<float>> S_device;
-    std::unique_ptr<Tensor<float>> P_device;
-    std::unique_ptr<Tensor<float>> O_device;
+    Tensor<float>* S_device;
+    Tensor<float>* P_device;
+    Tensor<float>* O_device;
     // P^T and V^T device allocation
-    std::unique_ptr<Tensor<float>> P_T_device_out;
-    std::unique_ptr<Tensor<float>> V_T_device_out;
+    Tensor<float>* P_T_device_out;
+    Tensor<float>* V_T_device_out;
+
     Tensor<float>* Un_contact_G_Upstream;
     Tensor<float>* Contact_G_Upstream;
     Tensor<float>* dV; // O = PV one of the derivative terms.
@@ -127,7 +128,7 @@ public:
     Tensor<float>* d_output_bias;
     Tensor<float>* dx;
     bool engine_run;
-    std::unique_ptr<Tensor<float>> attn_head_out;
+    Tensor<float>* attn_head_out;
 
     Tensor<float>* upstream_softmax_ce = nullptr;
 
@@ -151,7 +152,4 @@ public:
     // we have a different seq_len for this forward pass called "prompt_seq_len"
     void forward(const std::string& input, std::vector<char> &charPool, int gen = 128);
     void train(int epoch);
-
-private:
-    void network_proxy();
 };
