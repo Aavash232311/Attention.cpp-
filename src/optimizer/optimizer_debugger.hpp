@@ -40,7 +40,7 @@ public:
 
     friend  void releaseOptimizerHyperparameters();
     void releaseOptimizerHyperparameters(int t) override;
-    void releaseWeightAndGrient(FlashAttentionPointers network_parameters, AdamWMemConfig &config) override;
+    void releaseWeightAndGrad(FlashAttentionPointers network_parameters, AdamWMemConfig &config) override;
 };
 
 #endif //CHARACTER_TRANSFORMER_OPTIMIZER_DEBUGGER_H

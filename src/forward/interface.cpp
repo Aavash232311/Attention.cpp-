@@ -452,7 +452,7 @@ void AttentionInterface::train(const int epoch) {
             // Lets create a buffer for CPU/GPU memory in this class so that we dont overload the system and free it when the object is destroyed.
 
             autograd->backprop(modelParameters);
-            optimizer->invoke(modelParameters, *adamMemConfig, epoch);
+            optimizer->invoke(modelParameters, *adamMemConfig, network, epoch);
 
             // check if something is off with AadamW on surface
 

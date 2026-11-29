@@ -2,11 +2,13 @@
 
 #include "../include/netattention.hpp"
 
+#include "../include/tensor.hpp"
 #include "../include/utils.hpp"
 #include "./ds/AdamW_config.hpp"
+#include "../GPT_Structure /unordered_map.hpp"
 #include <memory>
 
-extern "C" void AdamWSTEP(
+extern "C" void AdamW_STEP(
     float *theta,
     float *grad,
     float *m,
@@ -39,16 +41,16 @@ public:
 
     virtual void releaseOptimizerHyperparameters(int t) {};
     virtual void releaseOptimizedWeight(
-        FlashAttentionPointers modelParamaters,
+        FlashAttentionPointers modelParameters,
         AdamWMemConfig &config) {};
 
-    virtual void releaseWeightAndGrient(
-        FlashAttentionPointers modelParamaters,
+    virtual void releaseWeightAndGrad(
+        FlashAttentionPointers modelParameters,
         AdamWMemConfig &config) {};
 
     std::unique_ptr<Utility> utils = std::make_unique<Utility>();
 
-    AdamW(
+    explicit AdamW(
         float lr = 0.01f,
         float weight_decay = 0.0f,
         float beta_1 = 0.9f,
@@ -57,7 +59,7 @@ public:
         bool debug = false);
 
     void invoke(
-        FlashAttentionPointers modelParamaters,
+        const FlashAttentionPointers &modelParameters,
         AdamWMemConfig &config,
-        int epochs);
+        OrderedDict<string, unique_ptr<Tensor<float>>> &network, int epochs);
 };

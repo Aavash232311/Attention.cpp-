@@ -59,7 +59,7 @@ extern "C"
      * @author Avash Lamichhane
      *
      */
-    void AdamWSTEP(
+    void AdamW_STEP(
         float *theta,
         float *grad,
         float *m,

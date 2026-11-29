@@ -67,7 +67,7 @@ void OptimizerDebugger::releaseOptimizerHyperparameters(int t)
 
 // so what we want is to re-release those weight and
 // gradient (freshly calculated gradient pointer)
-void OptimizerDebugger::releaseWeightAndGrient(
+void OptimizerDebugger::releaseWeightAndGrad(
     FlashAttentionPointers network_parameters,
     AdamWMemConfig &config)
 {
