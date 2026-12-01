@@ -5,7 +5,6 @@
 
 using namespace std;
 
-extern "C" void wt_upstream(float *w, float *wt, int c1, int c2);
 extern "C" void dl_dh_upstream(float *detla, float *wt, float *out, int B, int T, int C, int vocab_size, bool sync);
 extern "C" void dbias(float *G, float *dbias, int B, int T, int C, bool sync);
 extern "C" void dl_dw_upstream(float *deta, float *ht, float *out, int B, int T, int C, int vocab_size);
