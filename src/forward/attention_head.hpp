@@ -9,6 +9,7 @@
 #include "../forward/linear.hpp"
 #include "../forward/embeddings.hpp"
 #include "../forward/layer_norm.hpp"
+#include "../GPT_Structure /unordered_map.hpp"
 #include "../include/attention_params.hpp"
 #include "../include/cache_out.hpp"
 
@@ -112,6 +113,8 @@ public:
     std::unique_ptr<Tensor<float>> reformedShapePrompt;
 
     int *deviceX{};
+
+    OrderedDict<string, std::unique_ptr<Tensor<float>>> network{};
 
     /**
      *
