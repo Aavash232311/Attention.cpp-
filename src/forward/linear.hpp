@@ -7,6 +7,8 @@
 #include <memory>
 #include <chrono>
 
+#include "../include/data_loader.hpp"
+
 extern "C" void KaimingInit(float *arr, curandState *state, int x, int y, unsigned long seed);
 extern "C" void WeightedSum(float *x, float *w, float *b, float *c, int M, int K, int N);
 // in math.cu kernel -Reused logic
@@ -43,9 +45,10 @@ class Linear
     unique_ptr<Tensor<float>> transposedP;
 
     std::unique_ptr<Utility> utils = std::make_unique<Utility>();
+    Location device;
 
 public:
-    Linear(int feature_in, int feature_out, int seq_len, int batch_size, int n_head, bool debug);
+    Linear(int feature_in, int feature_out, int seq_len, int batch_size, int n_head, bool debug = false, Location device = DEVICE);
     ~Linear();
 
     [[nodiscard]] float *reshapeHead() const;

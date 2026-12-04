@@ -6,8 +6,9 @@
 #include <type_traits>
 #include <iostream>
 #include "../include/tensor.hpp"
-
 #include <memory>
+#include "../forward/layer_norm.hpp"
+#include "../forward/linear.hpp"
 
 template <typename T, typename U>
 OrderedDict<T, U>::OrderedDict(const int capacity) : capacity(capacity) {
@@ -115,3 +116,5 @@ template class OrderedDict<std::string, Tensor<int>*>;
 
 template class OrderedDict<std::string, std::unique_ptr<Tensor<float>>>;
 template class OrderedDict<std::string, std::unique_ptr<Tensor<int>>>;
+template class OrderedDict<std::string, std::unique_ptr<Linear>>;
+template class OrderedDict<std::string, std::unique_ptr<LayerNorm>>;

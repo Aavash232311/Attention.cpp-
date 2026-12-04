@@ -5,16 +5,16 @@
 #include "linear.hpp"
 
 
-Linear::Linear(const int feature_in, const int feature_out, const int seq_len, const int batch_size, const int n_head, const bool debug)
-    : f_in(feature_in), f_out(feature_out), n_head(n_head), seq_len(seq_len), batch_size(batch_size), debug(debug)
+Linear::Linear(const int feature_in, const int feature_out, const int seq_len, const int batch_size, const int n_head, const bool debug, Location device)
+    : f_in(feature_in), f_out(feature_out), n_head(n_head), seq_len(seq_len), batch_size(batch_size), debug(debug), device(device)
 {
     this->head_dim = feature_out / n_head;
     this->LinearParams(feature_in, feature_out);
-    weighted_sum_device = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, f_out}, DEVICE);
-    multi_head_out_device = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, n_head, head_dim}, DEVICE);
+    weighted_sum_device = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, f_out}, device);
+    multi_head_out_device = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, n_head, head_dim}, device);
 
     // In order to transpose that Q,K,V and swap we need to allocate the memory in video memory
-    deviceArrInTranspose = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, n_head, head_dim}, DEVICE);
+    deviceArrInTranspose = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, n_head, head_dim}, device);
 }
 
 void Linear::LinearParams(const int fan_in, const int fan_out) {
@@ -23,8 +23,8 @@ void Linear::LinearParams(const int fan_in, const int fan_out) {
     cudaMalloc(&d_state_weight, fan_in * fan_out * sizeof(curandState));
     cudaMalloc(&d_state_bias, fan_out * sizeof(curandState));
 
-    device_weight = make_unique<Tensor<float>>(vector<int>{fan_in, fan_out}, DEVICE);
-    device_bias = make_unique<Tensor<float>>(vector<int>{fan_out}, DEVICE);
+    device_weight = make_unique<Tensor<float>>(vector<int>{fan_in, fan_out}, device);
+    device_bias = make_unique<Tensor<float>>(vector<int>{fan_out}, device);
 
     // making sure these seeds are different
     const unsigned long seed_1 = static_cast<unsigned long>(
@@ -86,7 +86,7 @@ float *Linear::forward(float *val, const int b, const int prompt_seq_len) {
 
     const int t = prompt_seq_len;
 
-    weightedSumP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, f_out}, DEVICE);
+    weightedSumP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, f_out}, device);
     WeightedSum(val, device_weight->get(), device_bias->get(), weightedSumP->get(), b * t, f_in, f_out);
 
     return weightedSumP->get();
@@ -102,7 +102,7 @@ float *Linear::forward(float *val, const int b, const int prompt_seq_len) {
  */
 float* Linear::reshapeHead(const int B, const int prompt_seq_len) {
     const int T = prompt_seq_len;
-    multiHeadedP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, head_dim, n_head}, DEVICE);
+    multiHeadedP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, head_dim, n_head}, device);
 
     multiHeadedAttention(weightedSumP->get(), multiHeadedP->get(), n_head, head_dim, B, f_out, T);
 
@@ -123,7 +123,7 @@ float* Linear::transposeMiddle4DTensor() const {
 
 float* Linear::transposeMiddle4DTensor(const int B, const int prompt_seq_len)  {
     const int T = prompt_seq_len;
-    transposedP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, head_dim, n_head}, DEVICE);
+    transposedP = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len, head_dim, n_head}, device);
     TransposeMiddleTensor4(
         multiHeadedP->get(),
         transposedP->get(),

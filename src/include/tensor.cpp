@@ -1,5 +1,7 @@
 #include "./tensor.hpp"
 
+#include "../forward/linear.hpp"
+
 
 static size_t sizeElem(const vector<int> &shape)
 {
