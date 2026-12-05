@@ -18,6 +18,8 @@ extern "C" void TransposeMiddleTensor4(float *arr, float *out, int batch_size, i
 
 
 using namespace std;
+
+template <typename T>
 class Linear
 {
     bool dLinear = true;
@@ -31,18 +33,18 @@ class Linear
 
     bool debug = true;
 
-    unique_ptr<Tensor<float>> device_bias;
-    unique_ptr<Tensor<float>> device_weight;
-    unique_ptr<Tensor<float>> weighted_sum_device;
-    unique_ptr<Tensor<float>> multi_head_out_device;
-    unique_ptr<Tensor<float>> deviceArrInTranspose;
+    unique_ptr<Tensor<T>> device_bias;
+    unique_ptr<Tensor<T>> device_weight;
+    unique_ptr<Tensor<T>> weighted_sum_device;
+    unique_ptr<Tensor<T>> multi_head_out_device;
+    unique_ptr<Tensor<T>> deviceArrInTranspose;
 
     curandState *d_state_weight{};
     curandState *d_state_bias{};
 
-    unique_ptr<Tensor<float>> weightedSumP;
-    unique_ptr<Tensor<float>> multiHeadedP;
-    unique_ptr<Tensor<float>> transposedP;
+    unique_ptr<Tensor<T>> weightedSumP;
+    unique_ptr<Tensor<T>> multiHeadedP;
+    unique_ptr<Tensor<T>> transposedP;
 
     std::unique_ptr<Utility> utils = std::make_unique<Utility>();
     Location device;

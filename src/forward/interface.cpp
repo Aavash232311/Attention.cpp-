@@ -42,7 +42,7 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     network.put("logits.grad", std::move(std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE)));
     upstream_softmax_ce = network.get("logits.grad").get();
     //   dataLoader = std::make_unique<DataLoader>(batch_size, data, seq_len, drop_last);
-    lm_head = std::make_unique<Linear>(d_model, vocab_size, seq_len, batch_size, num_heads, debug);
+    lm_head = std::make_unique<Linear<float>>(d_model, vocab_size, seq_len, batch_size, num_heads, debug);
 
     // Tensor<float> DeviceSoftmaxBLout(vector<int>{batch_size, seq_len, vocab_size}, DEVICE);
     network.put("softmax.buffer.cross_entrpy", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len, vocab_size}, DEVICE));

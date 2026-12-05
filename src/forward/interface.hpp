@@ -48,7 +48,7 @@ public:
     std::unique_ptr<Helper> helper;
 
     // turn those result into probability score
-    std::unique_ptr<Linear> lm_head;
+    std::unique_ptr<Linear<float>> lm_head{};
 
     bool debug = true;
 

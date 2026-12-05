@@ -16,16 +16,16 @@ Attention::Attention(const int d_model, const int vocab_size, const int num_head
         debug);
 
     // Lets seed Q,K,V
-    network.put("key", std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug));
+    network.put("key", std::make_unique<Linear<float>>(d_model, d_model, seq_len, batch_size, num_heads, debug));
     key = network.get("key").get();
 
-    network.put("query", std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug));
+    network.put("query", std::make_unique<Linear<float>>(d_model, d_model, seq_len, batch_size, num_heads, debug));
     query = network.get("query").get();
 
-    network.put("value", std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug));
+    network.put("value", std::make_unique<Linear<float>>(d_model, d_model, seq_len, batch_size, num_heads, debug));
     value = network.get("value").get();
 
-    network.put("outputProjection", std::make_unique<Linear>(d_model, d_model, seq_len, batch_size, num_heads, debug));
+    network.put("outputProjection", std::make_unique<Linear<float>>(d_model, d_model, seq_len, batch_size, num_heads, debug));
     outputProj =  network.get("outputProjection").get();
 
 

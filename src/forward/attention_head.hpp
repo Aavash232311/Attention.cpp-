@@ -34,10 +34,10 @@ public:
 
     std::unique_ptr<Utility> utils = std::make_unique<Utility>();
     std::unique_ptr<Embeddings> embeddings; // called in the constructor good.
-    Linear *key = nullptr;
-    Linear *query = nullptr;
-    Linear* value = nullptr;
-    Linear* outputProj = nullptr;
+    Linear<float> *key = nullptr;
+    Linear<float> *query = nullptr;
+    Linear<float>* value = nullptr;
+    Linear<float>* outputProj = nullptr;
     std::unique_ptr<LayerNorm> layerNorm;
 
     std::unique_ptr<Tensor<float>> DeviceKt;
@@ -114,7 +114,7 @@ public:
 
     int *deviceX{};
 
-    OrderedDict<std::string, std::unique_ptr<Linear>> network{};
+    OrderedDict<std::string, std::unique_ptr<Linear<float>>> network{};
 
     /**
      *
