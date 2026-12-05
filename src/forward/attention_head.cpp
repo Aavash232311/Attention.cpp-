@@ -4,8 +4,6 @@
 
 #include "attention_head.hpp"
 
-
-
 Attention::Attention(const int d_model, const int vocab_size, const int num_heads, const int seq_len, const int batch_size, const bool debug): d_model(d_model), vocab_size(vocab_size), num_heads(num_heads), seq_len(seq_len), batch_size(batch_size) {
     // Its okay to free this in destructor because we are using this buffer through the duration of
     // this object or iteration anyway.
