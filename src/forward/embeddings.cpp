@@ -11,7 +11,7 @@ Embeddings::Embeddings(const int d_model, const int vocab_size, const int seq_le
     devicePositionalEncoding = make_unique<Tensor<float>>(vector<int>{seq_len, d_model}, DEVICE);
     positionalEmbeddings(devicePositionalEncoding->get(), seq_len, d_model);
 
-    tokenEmbeddings = init->EmbeddingInit(vocab_size, d_model);
+    tokenEmbeddings = Initializer::EmbeddingInit(vocab_size, d_model);
     const unique_ptr<float[]> hostEmbeddings(utils->TwoDVectorToFlatMem(tokenEmbeddings));
     deviceEmbeddings = make_unique<Tensor<float>>(vector<int>{vocab_size, d_model}, DEVICE);
     cudaMemcpy(deviceEmbeddings->get(), hostEmbeddings.get(),static_cast<size_t>(vocab_size) * d_model * sizeof(float), cudaMemcpyHostToDevice);
@@ -27,6 +27,17 @@ void Embeddings::freePromptBuffers()
     lookupDeviceOutPrompt.reset();
     deviceEmbeddingsFinalPrompt.reset();
 }
+
+void Embeddings::allocateGradStatus() {
+    allocate_grad = true;
+}
+
+void Embeddings::allocateGrad() {
+    grad = make_unique<Tensor<float>>(vector<int>{vocab_size, d_model}, DEVICE);
+    allocateGradStatus();
+}
+
+
 
 /**
  * @class Embeddings

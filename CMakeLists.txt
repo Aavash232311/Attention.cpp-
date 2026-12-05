@@ -9,6 +9,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ATTENTION_DEBUG_DUMPS "Enable existing DEBUG tensor dumps and one-epoch run" OFF)
 option(ATTENTION_ENGINE_RUN "Enable existing ENGINE_RUN code paths" OFF)
+set(ATTENTION_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/src/bin" CACHE PATH
+    "Directory for the attention executable")
 
 # main.cpp includes CUDA-specific headers. Compile it with nvcc, as in the
 # original command; each translation unit gets its own cached object file.
@@ -30,6 +32,8 @@ add_executable(attention
     src/optimizer/Kernel/AdamW.cu
         "src/GPT_Structure /unordered_map.cpp"
         "src/GPT_Structure /unordered_map.hpp"
+        "src/GPT_Structure /autograph.cpp"
+        "src/GPT_Structure /autograph.hpp"
         src/optimizer/optimizer_debugger.cpp
         src/optimizer/optimizer_debugger.hpp
         src/optimizer/AdamW.cpp
@@ -61,7 +65,7 @@ set_target_properties(attention PROPERTIES
     # Kernels and their launch wrappers reside in the same translation unit.
     # No extra device-link stage is necessary.
     CUDA_SEPARABLE_COMPILATION OFF
-    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/src/bin"
+    RUNTIME_OUTPUT_DIRECTORY "${ATTENTION_OUTPUT_DIRECTORY}"
 )
 
 target_compile_definitions(attention PRIVATE

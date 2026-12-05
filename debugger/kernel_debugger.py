@@ -31,16 +31,18 @@ os.chdir(Path(__file__).resolve().parents[1])
 
 # After hyperparameters are loaded, we need to load those binary that the C++ releases
 # CMake caches each object file and rebuilds only changed sources in parallel.
+debugger_bin = Path.cwd() / "build-debugger" / "bin"
 subprocess.run([
     "cmake", "-S", ".", "-B", "build-debugger",
     "-DCMAKE_BUILD_TYPE=Release", "-DATTENTION_DEBUG_DUMPS=ON",
     "-DATTENTION_ENGINE_RUN=OFF",
+    f"-DATTENTION_OUTPUT_DIRECTORY={debugger_bin}",
 ], check=True)
 subprocess.run([
     "cmake", "--build", "build-debugger", "--target", "attention",
     "--parallel", str(os.cpu_count() or 1),
 ], check=True)
-subprocess.run(["./src/bin/attention"], check=True) # this releases the forward pass binary as well
+subprocess.run([debugger_bin / "attention"], check=True) # this releases the forward pass binary as well
 
 
 print("\n")
