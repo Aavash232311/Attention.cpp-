@@ -33,7 +33,7 @@ public:
     int head_dim;
 
     std::unique_ptr<Utility> utils = std::make_unique<Utility>();
-    std::unique_ptr<Embeddings> embeddings; // called in the constructor good.
+    std::unique_ptr<Embeddings<float>> embeddings{}; // called in the constructor good.
     Linear<float> *key = nullptr;
     Linear<float> *query = nullptr;
     Linear<float>* value = nullptr;

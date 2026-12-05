@@ -3,7 +3,6 @@
 //
 
 #include "interface.hpp"
-
 #include "../GPT_Structure /unordered_map.hpp"
 
 AttentionInterface::AttentionInterface(const int d_model, const int num_heads, const int batch_size, const int seq_len, const bool drop_last, const int vocab_size, const std::vector<Batch> &data, const bool debug, const bool engine_run) :

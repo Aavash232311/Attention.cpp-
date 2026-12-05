@@ -4,36 +4,39 @@
 
 #include "embeddings.hpp"
 
-
-Embeddings::Embeddings(const int d_model, const int vocab_size, const int seq_len, const int batch_size, const bool debug)
+template <typename T>
+Embeddings<T>::Embeddings(const int d_model, const int vocab_size, const int seq_len, const int batch_size, const bool debug)
     : d_model(d_model), vocab_size(vocab_size), seq_len(seq_len), batch_size(batch_size), debug(debug)
 {
-    devicePositionalEncoding = make_unique<Tensor<float>>(vector<int>{seq_len, d_model}, DEVICE);
+    devicePositionalEncoding = make_unique<Tensor<T>>(vector<int>{seq_len, d_model}, DEVICE);
     positionalEmbeddings(devicePositionalEncoding->get(), seq_len, d_model);
 
     tokenEmbeddings = Initializer::EmbeddingInit(vocab_size, d_model);
-    const unique_ptr<float[]> hostEmbeddings(utils->TwoDVectorToFlatMem(tokenEmbeddings));
-    deviceEmbeddings = make_unique<Tensor<float>>(vector<int>{vocab_size, d_model}, DEVICE);
+    const unique_ptr<T[]> hostEmbeddings(utils->TwoDVectorToFlatMem(tokenEmbeddings));
+    deviceEmbeddings = make_unique<Tensor<T>>(vector<int>{vocab_size, d_model}, DEVICE);
     cudaMemcpy(deviceEmbeddings->get(), hostEmbeddings.get(),static_cast<size_t>(vocab_size) * d_model * sizeof(float), cudaMemcpyHostToDevice);
 
     const std::vector<int> outputShape{batch_size, seq_len, d_model};
-    deviceFinalEmbeddings = make_unique<Tensor<float>>(outputShape, DEVICE);
-    lookupDeviceOut = make_unique<Tensor<float>>(outputShape, DEVICE);
+    deviceFinalEmbeddings = make_unique<Tensor<T>>(outputShape, DEVICE);
+    lookupDeviceOut = make_unique<Tensor<T>>(outputShape, DEVICE);
 }
 
-void Embeddings::freePromptBuffers()
+template <typename T>
+void Embeddings<T>::freePromptBuffers()
 {
     deviceXPrompt.reset();
     lookupDeviceOutPrompt.reset();
     deviceEmbeddingsFinalPrompt.reset();
 }
 
-void Embeddings::allocateGradStatus() {
+template <typename T>
+void Embeddings<T>::allocateGradStatus() {
     allocate_grad = true;
 }
 
-void Embeddings::allocateGrad() {
-    grad = make_unique<Tensor<float>>(vector<int>{vocab_size, d_model}, DEVICE);
+template <typename T>
+void Embeddings<T>::allocateGrad() {
+    grad = make_unique<Tensor<T>>(vector<int>{vocab_size, d_model}, DEVICE);
     allocateGradStatus();
 }
 
@@ -52,7 +55,8 @@ void Embeddings::allocateGrad() {
  * @author Avash Lamichhane
  *
  */
-float *Embeddings::forward(const Batch &currentBatch)
+template <typename T>
+float *Embeddings<T>::forward(const Batch &currentBatch)
 {
     lookup(currentBatch.x, deviceEmbeddings->get(), lookupDeviceOut->get(), d_model, seq_len, batch_size, vocab_size);
     addEmbeddings(lookupDeviceOut->get(), devicePositionalEncoding->get(),deviceFinalEmbeddings->get(), d_model, seq_len, batch_size);
@@ -60,14 +64,15 @@ float *Embeddings::forward(const Batch &currentBatch)
     return deviceFinalEmbeddings->get();
 }
 
-float *Embeddings::forward(const int *prompt, const int B, const int prompt_seq_len)
+template <typename T>
+float *Embeddings<T>::forward(const int *prompt, const int B, const int prompt_seq_len)
 {
     freePromptBuffers();
     deviceXPrompt = make_unique<Tensor<int>>(vector<int>{B, prompt_seq_len}, DEVICE);
 
     const std::vector<int> outputShape{B, prompt_seq_len, d_model};
-    lookupDeviceOutPrompt = make_unique<Tensor<float>>(outputShape, DEVICE);
-    deviceEmbeddingsFinalPrompt = make_unique<Tensor<float>>(outputShape, DEVICE);
+    lookupDeviceOutPrompt = make_unique<Tensor<T>>(outputShape, DEVICE);
+    deviceEmbeddingsFinalPrompt = make_unique<Tensor<T>>(outputShape, DEVICE);
 
     // Inference callers pass the GPU buffer returned by vectorToFlatStrip(..., "gpu").
     cudaMemcpy(deviceXPrompt->get(), prompt,static_cast<size_t>(B) * prompt_seq_len * sizeof(int), cudaMemcpyDeviceToDevice);

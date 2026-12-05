@@ -8,7 +8,7 @@ Attention::Attention(const int d_model, const int vocab_size, const int num_head
     // Its okay to free this in destructor because we are using this buffer through the duration of
     // this object or iteration anyway.
 
-    this->embeddings = std::make_unique<Embeddings>(
+    this->embeddings = std::make_unique<Embeddings<float>>(
         this->d_model,
         this->vocab_size,
         this->seq_len,

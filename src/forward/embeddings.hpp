@@ -11,6 +11,8 @@ extern "C" void positionalEmbeddings(float *out, int seq_len, int d_model);
 extern "C" void lookup(int *x, float *embeddings, float *C, int d_model, int seq_len, int batch_size, int vocab_size);
 extern "C" void addEmbeddings(float *lookedUpEmbeddings, float *sinosudialEncoding, float *C, int d_model, int seq_len, int batch_size);
 
+
+template <typename T>
 class Embeddings
 {
 
@@ -34,13 +36,13 @@ public:
     bool debug = true; // this is like s switch runs once and then turns off, now this was ment to debug by printing
 
     std::unique_ptr<Tensor<int>> deviceXPrompt;
-    std::unique_ptr<Tensor<float>> lookupDeviceOutPrompt;
-    std::unique_ptr<Tensor<float>> deviceEmbeddingsFinalPrompt;
+    std::unique_ptr<Tensor<T>> lookupDeviceOutPrompt;
+    std::unique_ptr<Tensor<T>> deviceEmbeddingsFinalPrompt;
 
-    std::unique_ptr<Tensor<float>> deviceEmbeddings;
-    std::unique_ptr<Tensor<float>> deviceFinalEmbeddings;
-    std::unique_ptr<Tensor<float>> lookupDeviceOut;
-    std::unique_ptr<Tensor<float>> devicePositionalEncoding;
+    std::unique_ptr<Tensor<T>> deviceEmbeddings;
+    std::unique_ptr<Tensor<T>> deviceFinalEmbeddings;
+    std::unique_ptr<Tensor<T>> lookupDeviceOut;
+    std::unique_ptr<Tensor<T>> devicePositionalEncoding;
 
     Embeddings(int d_model, int vocab_size, int seq_len, int batch_size, bool debug); // this batch size can very depending upon the use use;
 
@@ -54,3 +56,5 @@ public:
 private:
     void allocateGradStatus();
 };
+
+template class Embeddings<float>;
