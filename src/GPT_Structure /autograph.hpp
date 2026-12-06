@@ -11,6 +11,7 @@
 using namespace std;
 
 
+// Note: This is paused for something, I need to think through
 enum GradientType {
     Local,
     Upstream
@@ -30,10 +31,22 @@ public:
 
 };
 
-template <typename T, typename U>
+template <typename T>
 class Node {
 public:
-    std::unique_ptr<T> ml_component;
+    // current tensor
+    unique_ptr<Tensor<T>>* current;
+
+    // upstream and local gradients
+    Gradients<T> UPSTREAM;
+    vector<Gradients<T>> LOCALS;
+
+    // next tensor pointing to the upstream
+    unique_ptr<Tensor<T>>* next;
+
+    Node(unique_ptr<Tensor<T>>* current, Gradients<T> UPSTREAM, vector<Gradients<T>> LOCALS) : current(current),
+        UPSTREAM(UPSTREAM), LOCALS(LOCALS), next(nullptr) {
+    }
 };
 
 class Autograph {

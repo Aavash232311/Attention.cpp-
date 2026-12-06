@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <NativeSourceDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../..'))</NativeSourceDir>
+        <NativeBuildDir>$(NativeSourceDir)/build-managed-engine/$(Configuration)</NativeBuildDir>
+    </PropertyGroup>
+
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+        <None Include="$(NativeBuildDir)/bin/libengine.so" Link="libengine.so"
+              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="BuildNativeEngine" BeforeTargets="PrepareForBuild"
+            Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(DesignTimeBuild)' != 'true'">
+        <Exec Command="cmake -S &quot;$(NativeSourceDir)&quot; -B &quot;$(NativeBuildDir)&quot; -DCMAKE_BUILD_TYPE=$(Configuration) -DATTENTION_OUTPUT_DIRECTORY=&quot;$(NativeBuildDir)/bin&quot;" />
+        <Exec Command="cmake --build &quot;$(NativeBuildDir)&quot; --config $(Configuration) --target engine" />
+    </Target>
+
+</Project>
