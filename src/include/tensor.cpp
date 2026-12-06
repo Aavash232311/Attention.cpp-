@@ -1,12 +1,11 @@
 #include "./tensor.hpp"
-
 #include "../forward/linear.hpp"
 
 
 static size_t sizeElem(const vector<int> &shape)
 {
     size_t count = 1;
-    for (int i : shape)
+    for (const int i : shape)
         count *= i;
     return count;
 }

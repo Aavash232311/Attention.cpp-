@@ -65,6 +65,7 @@ set(ENGINE_SOURCES
 
         # Native bindings
         src/forward/Buildings/linear_buildings.cpp
+        src/forward/Buildings/tensor_building.cpp
 )
 
 # Generate libengine.so

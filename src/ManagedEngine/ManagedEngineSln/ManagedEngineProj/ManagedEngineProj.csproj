@@ -14,6 +14,10 @@
               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Core\" />
+    </ItemGroup>
+
     <Target Name="BuildNativeEngine" BeforeTargets="PrepareForBuild"
             Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(DesignTimeBuild)' != 'true'">
         <Exec Command="cmake -S &quot;$(NativeSourceDir)&quot; -B &quot;$(NativeBuildDir)&quot; -DCMAKE_BUILD_TYPE=$(Configuration) -DATTENTION_OUTPUT_DIRECTORY=&quot;$(NativeBuildDir)/bin&quot;" />
