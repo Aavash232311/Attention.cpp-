@@ -10,6 +10,7 @@ using namespace std;
 
 extern "C" void layerNormalization(float *x, float *gamma, float *beta, float *std_dev_cache, float *mean_cache, int batch_size, int seq_len, int d_model);
 
+template <typename T>
 class LayerNorm
 {
     // we can loose the semantic meaning in the norm progress so gamma and beta as learnable parms adjusts accordingly.
@@ -34,7 +35,7 @@ public:
     LayerNorm(int batch_size, int seq_len, int d_model); // LayerNorm(x) = γ . (x - μ) / √(σ² + ε) + β
 
     void forward(float *x); // after adding the embeddings we have (B, T, C) shape
-    void forward(float *x, int B, int T) const;
+    void forward(float *x, int B, int prompt_seq_len) const;
     [[nodiscard]] float *getGammaDevice() const;
     [[nodiscard]] float *getStdDev() const;
     [[nodiscard]] float *getMean() const;

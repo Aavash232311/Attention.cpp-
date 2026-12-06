@@ -116,5 +116,7 @@ template class OrderedDict<std::string, Tensor<int>*>;
 
 template class OrderedDict<std::string, std::unique_ptr<Tensor<float>>>;
 template class OrderedDict<std::string, std::unique_ptr<Tensor<int>>>;
+
 template class OrderedDict<std::string, std::unique_ptr<Linear<float>>>;
-template class OrderedDict<std::string, std::unique_ptr<LayerNorm>>;
+
+template class OrderedDict<std::string, std::unique_ptr<LayerNorm<float>>>;

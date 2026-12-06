@@ -38,7 +38,7 @@ public:
     Linear<float> *query = nullptr;
     Linear<float>* value = nullptr;
     Linear<float>* outputProj = nullptr;
-    std::unique_ptr<LayerNorm> layerNorm;
+    std::unique_ptr<LayerNorm<float>> layerNorm;
 
     std::unique_ptr<Tensor<float>> DeviceKt;
     std::unique_ptr<Tensor<float>> DeviceQ;

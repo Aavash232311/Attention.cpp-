@@ -29,7 +29,7 @@ Attention::Attention(const int d_model, const int vocab_size, const int num_head
     outputProj =  network.get("outputProjection").get();
 
 
-    layerNorm = std::make_unique<LayerNorm>(batch_size, seq_len, d_model);
+    layerNorm = std::make_unique<LayerNorm<float>>(batch_size, seq_len, d_model);
 
     this->head_dim = d_model / num_heads;
 

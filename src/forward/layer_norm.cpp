@@ -5,11 +5,13 @@
 #include "layer_norm.hpp"
 
 
-void LayerNorm::forward(float *x, const int B, const int T) const {
-    layerNormalization(x, d_gamma->get(), d_beta->get(), std_dev_cache->get(), mean_cache->get(), B, T, d_model);
+template <typename T>
+void LayerNorm<T>::forward(float *x, const int B, const int prompt_seq_len) const {
+    layerNormalization(x, d_gamma->get(), d_beta->get(), std_dev_cache->get(), mean_cache->get(), B, prompt_seq_len, d_model);
 }
 
-void LayerNorm::forward(float *x) {
+template <typename T>
+void LayerNorm<T>::forward(float *x) {
     // we first normalize and then pass it to the transfer which is normal in modern transformer.
     // we also have to be very precise in cases like this because the bugs are silent and we would never know what happened.
 
@@ -23,23 +25,28 @@ void LayerNorm::forward(float *x) {
     debug = false;
 }
 
-float* LayerNorm::getGammaDevice() const {
+template <typename T>
+float* LayerNorm<T>::getGammaDevice() const {
     return this->d_gamma->get();
 }
 
-float* LayerNorm::getStdDev() const {
+template <typename T>
+float* LayerNorm<T>::getStdDev() const {
     return this->std_dev_cache->get();
 }
 
- float *LayerNorm::getMean() const{
+template <typename T>
+ float *LayerNorm<T>::getMean() const{
     return this->mean_cache->get();
 }
 
-float *LayerNorm::getBeta() const {
+template <typename T>
+float *LayerNorm<T>::getBeta() const {
     return this->d_beta->get();
 }
 
-LayerNorm::LayerNorm(const int batch_size, const int seq_len, const int d_model) {
+template <typename T>
+LayerNorm<T>::LayerNorm(const int batch_size, const int seq_len, const int d_model) {
     h_gamma = make_unique<Tensor<float>>(vector<int>{d_model}, HOST);
     h_beta = make_unique<Tensor<float>>(vector<int>{d_model}, HOST);
 
@@ -68,3 +75,6 @@ LayerNorm::LayerNorm(const int batch_size, const int seq_len, const int d_model)
     std_dev_cache = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len}, DEVICE);
     mean_cache = make_unique<Tensor<float>>(vector<int>{batch_size, seq_len}, DEVICE);
 }
+
+template class LayerNorm<float>;
+template class LayerNorm<int>;
