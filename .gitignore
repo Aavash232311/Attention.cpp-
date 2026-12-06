@@ -42,3 +42,9 @@ __pycache__/
 # Local cleanup clone and generated PDFs
 /repo-cleanup/
 /output/pdf/
+
+# .NET build intermediates
+/src/ManagedEngine/**/obj/
+
+# .NET build intermediates
+/src/ManagedEngine/**/obj/
