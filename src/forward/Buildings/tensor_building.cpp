@@ -43,5 +43,4 @@ extern "C" void* Tensor_NormalInit(void* handle)
 }
 
 
-
 #endif //CHARACTER_TRANSFORMER_TENSOR_BUILDING_H
