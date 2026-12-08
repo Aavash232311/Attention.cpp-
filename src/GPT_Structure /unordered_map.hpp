@@ -34,8 +34,10 @@ class OrderedDict {
     int capacity;
     int entries = 0;
     const float LOAD_FACTOR = 0.75f;
-    // manage collision in a bucket
+    // array of ll which holds the node.
+    // (bucket)
     list<Node<T,U>*> *mapArray = nullptr;
+    // keeps track of the order globally
     list<Node<T,U>*> *bucket = nullptr;
 
     explicit OrderedDict(int capacity = 4);
