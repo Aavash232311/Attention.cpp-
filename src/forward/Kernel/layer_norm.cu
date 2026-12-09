@@ -21,8 +21,8 @@ __device__ __forceinline__ void ParallelReducer(float &localSum)
 // True level of optimization without very much to loose takes more time probally thousnads of line and insanely complicated code.
 __global__ void layerNormKernelSlow( // not "slow" but slower than which utilizes registers
     float *x,                        // (B, T, C)
-    float *gamma,
-    float *beta,
+    const float *gamma,
+    const float *beta,
     float *std_dev_cache,
     float *mean_cache,
     int batch_size,

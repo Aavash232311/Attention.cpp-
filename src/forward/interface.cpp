@@ -331,7 +331,6 @@ void AttentionInterface::forward(const std::string& input, std::vector<char> &ch
     cudaFree(softmaxedProb);
 }
 
-
 // Make this a temporary network mapper.
 // Later we will stack a differentiable network like a little lego
 // To make them modular.
