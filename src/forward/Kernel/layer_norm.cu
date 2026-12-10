@@ -38,7 +38,7 @@ __global__ void layerNormKernelSlow( // not "slow" but slower than which utilize
 
     int lane = threadIdx.x % 32;     // position within warp
     int warp_id = threadIdx.x / 32;  // position within block
-    int num_warps = blockDim.x / 32; // total warps avalible
+    int num_warps = blockDim.x / 32; // total warps available
 
     __shared__ float shared_sum[32];
 
@@ -159,7 +159,7 @@ __global__ void layerNormKernel(
     }
 
     // lets calculate the mean, if something is not okay here transformer will never work
-    // and I will get lost in thoushands of lines of code so each module/cuda kernel should be checked very precisly.
+    // and I will get lost in thousands of lines of code so each module/cuda kernel should be checked very precisly.
 
     float mean = __shfl_sync(0xffffffff, sum, 0) / d_model; // basically after the parallel reduction the values are shifed along
 
