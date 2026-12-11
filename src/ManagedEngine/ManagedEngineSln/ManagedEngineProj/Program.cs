@@ -15,8 +15,9 @@ public static class Program
 
         int[] d = { 4, 5 };
         var tensor = Tensor.Create(d, Location.Host, ZeroInit.Zero).Item;
-        TensorNative.Tensor_NormalInit(tensor);
-        var data = TensorNative.Tensor_Get(tensor);
+        Tensor.NormInit(tensor);
+        var data = Tensor.Get(tensor).Item;
+        
         float[] values = new float[20];
         Marshal.Copy(data, values, 0, values.Length);
 

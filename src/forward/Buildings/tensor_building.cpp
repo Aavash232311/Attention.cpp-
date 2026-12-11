@@ -33,7 +33,6 @@ extern "C" float* Tensor_Get(void* handle)
 
 extern "C" void* Tensor_NormalInit(void* handle)
 {
-    // I am still learning, if we pass in same thing that we return then void
     if (handle) {
         auto* t = static_cast<Tensor<float>*>(handle);
         t->NormalInit();
