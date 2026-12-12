@@ -6,6 +6,8 @@
 #define CHARACTER_TRANSFORMER_TENSOR_BUILDING_H
 
 #include "../../include/tensor.hpp"
+#include <unordered_map>
+#include <cuda_runtime.h>
 #include "iostream"
 
 extern "C" void* Tensor_Create(
@@ -25,9 +27,31 @@ extern "C" void* Tensor_Create(
     }
 }
 
-extern "C" float* Tensor_Get(void* handle)
-{
-    return handle ? static_cast<Tensor<float>*>(handle)->get() : nullptr;
+extern "C" float* Tensor_Get(void* handle) {
+    if (!handle)
+        return nullptr;
+
+    auto* tensor = static_cast<Tensor<float>*>(handle);
+
+    const size_t bytes = tensor->N * sizeof(float);
+
+    if (tensor->location == DEVICE) {
+        auto* ptr = static_cast<float*>(malloc(bytes));
+
+        if (!ptr)
+            return nullptr;
+
+        if (const cudaError_t err = cudaMemcpy(ptr,tensor->get(), bytes,cudaMemcpyDeviceToHost); err != cudaSuccess) {
+            printf("CUDA copy failed: %s\n",
+                   cudaGetErrorString(err));
+            free(ptr);
+            return nullptr;
+        }
+
+        return ptr;
+    }
+
+    return tensor->get();
 }
 
 

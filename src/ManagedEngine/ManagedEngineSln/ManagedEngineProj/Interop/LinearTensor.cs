@@ -7,7 +7,7 @@ namespace ManagedEngineProj.Interop;
 public enum ZeroInit 
 {
   Zero,
-  Rand
+  None
 };
 
 public enum Location

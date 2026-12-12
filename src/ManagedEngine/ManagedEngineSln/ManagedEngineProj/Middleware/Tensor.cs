@@ -8,9 +8,9 @@ public class Tensor
 {
     internal IntPtr Item { get; }
 
-    internal Tensor(IntPtr handle)
+    Tensor(IntPtr handle)
     {
-        Item = handle;
+        Item = handle; 
     }
 
     public static Tensor Get(IntPtr handle)
