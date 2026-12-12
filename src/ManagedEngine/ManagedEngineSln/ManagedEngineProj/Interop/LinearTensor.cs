@@ -28,4 +28,7 @@ internal static class TensorNative
     
     [DllImport(Lib)]
     internal static extern IntPtr Tensor_NormalInit(IntPtr handle);
+    
+    [DllImport(Lib)]
+    internal static extern void Tensor_Free(IntPtr ptr);
 }

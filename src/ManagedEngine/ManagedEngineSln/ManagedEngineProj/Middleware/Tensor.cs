@@ -4,29 +4,40 @@ using ManagedEngineProj.Interop;
 
 namespace ManagedEngineProj.Middleware;
 
-public class Tensor
+public class Tensor: IDisposable
 {
-    internal IntPtr Item { get; }
-
-    Tensor(IntPtr handle)
+    internal IntPtr Item { get; set; }
+    
+    public Tensor(int[] shape, Location loc, ZeroInit zeroInit)
     {
-        Item = handle; 
+        Item = TensorNative.Tensor_Create(
+            shape, shape.Length, loc, zeroInit);
+    }
+    
+    public void Dispose()
+    {
+        if (Item != IntPtr.Zero)
+        {
+            TensorNative.Tensor_Free(Item);
+            Item = IntPtr.Zero;
+        }
+
+        GC.SuppressFinalize(this);
     }
 
-    public static Tensor Get(IntPtr handle)
+    
+    ~Tensor()
     {
-        var tensorHandle = TensorNative.Tensor_Get(handle);
-        return new Tensor(tensorHandle);
+        Dispose();
     }
-
-    public static Tensor Create([In] int[] shape, Location loc, ZeroInit zeroInit)
+    
+    public Tensor(IntPtr handle)
     {
-        var create = TensorNative.Tensor_Create(shape, shape.Length,loc, zeroInit);
-        return new Tensor(create);
+        Item = TensorNative.Tensor_Get(handle);
     }
-
-    public static void NormInit(IntPtr handle)
+    
+    public void NormInit()
     {
-        TensorNative.Tensor_NormalInit(handle);
+        TensorNative.Tensor_NormalInit(Item);
     }
 }

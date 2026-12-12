@@ -54,6 +54,10 @@ extern "C" float* Tensor_Get(void* handle) {
     return tensor->get();
 }
 
+extern "C" void Tensor_Free(void* ptr) {
+    free(ptr);
+}
+
 
 extern "C" void* Tensor_NormalInit(void* handle)
 {
