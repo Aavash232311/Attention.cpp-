@@ -14,6 +14,7 @@ public static class Program
         );
 
         int[] d = { 4, 5 };
-
+        var tensor = new Tensor(d, Location.Device, ZeroInit.None);
+        Console.WriteLine(tensor);
     }
 }

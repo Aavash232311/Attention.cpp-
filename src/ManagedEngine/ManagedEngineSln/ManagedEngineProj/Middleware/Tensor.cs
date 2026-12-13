@@ -21,8 +21,10 @@ public class Tensor: IDisposable
             TensorNative.Tensor_Free(Item);
             Item = IntPtr.Zero;
         }
-
+        
+        // not running this object's cleanup as disposer cleanup 
         GC.SuppressFinalize(this);
+        
     }
 
     
