@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ManagedEngineProj.Interop;
+using ManagedEngineProj.Utils;
 
 namespace ManagedEngineProj.Middleware;
 
@@ -11,6 +12,8 @@ public class Tensor: IDisposable
     private int Length { get; set; } = -1;
     private int[] Shape { get; set; }
     public Location Site { get; set; }
+    public int precision { get; set; } = 4;
+    private readonly Services _services = new Services();
     
     public Tensor(int[] shape, Location loc, ZeroInit zeroInit)
     {
@@ -47,8 +50,10 @@ public class Tensor: IDisposable
         
         var it = TensorNative.Tensor_Get(Item);
         Marshal.Copy(it, tempBuffer, 0, totalElements);
-
-        return string.Join(", ", tempBuffer);
+        
+        _services.UnfoldTensor(Shape, tempBuffer, precision);
+        // return string.Join(", ", tempBuffer);
+        return String.Empty;
     }
     
     
