@@ -4,14 +4,21 @@ using ManagedEngineProj.Interop;
 
 namespace ManagedEngineProj.Middleware;
 
+
 public class Tensor: IDisposable
 {
     internal IntPtr Item { get; set; }
+    private int Length { get; set; } = -1;
+    private int[] Shape { get; set; }
+    public Location Site { get; set; }
     
     public Tensor(int[] shape, Location loc, ZeroInit zeroInit)
     {
         Item = TensorNative.Tensor_Create(
             shape, shape.Length, loc, zeroInit);
+        Length = shape.Length;
+        Shape = shape;
+        Site = loc;
     }
     
     public void Dispose()
@@ -33,10 +40,17 @@ public class Tensor: IDisposable
         Dispose();
     }
     
-    public Tensor(IntPtr handle)
-    {
-        Item = TensorNative.Tensor_Get(handle);
+    public override string ToString()
+    { 
+        int totalElements =  Shape.Aggregate(1, (a, b) => a * b);
+        var tempBuffer = new float[totalElements];
+        
+        var it = TensorNative.Tensor_Get(Item);
+        Marshal.Copy(it, tempBuffer, 0, totalElements);
+
+        return string.Join(", ", tempBuffer);
     }
+    
     
     public void NormInit()
     {

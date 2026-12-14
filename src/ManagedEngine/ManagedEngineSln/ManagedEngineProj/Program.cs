@@ -13,8 +13,10 @@ public static class Program
             128, 256, 64, 16, 8, 0, 1
         );
 
-        int[] d = { 4, 5 };
-        var tensor = new Tensor(d, Location.Device, ZeroInit.None);
+        int[] d = { 4, 5, 6 };
+        var tensor = new Tensor(d, Location.Host, ZeroInit.Zero);
+        tensor.NormInit();
+        
         Console.WriteLine(tensor);
     }
 }
