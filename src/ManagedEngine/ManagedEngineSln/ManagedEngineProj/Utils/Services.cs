@@ -31,37 +31,45 @@ public class Services
                 var partial = position[i] * shape.Skip(i + 1).Aggregate(1, (x, y) => x * y);
                 idx += partial;
             }
-            
-            Console.Write($"{elem[idx]} ");
-            
-            if ((idx + 1) % shape[^1] == 0)
-            {
-                Console.WriteLine();
-            }
-            
+
+            Console.Write($"{elem[idx].ToString("F" + Precision)} ");
             return;
         }
-        
+        Console.Write("[");
         // for each dimension we have
         for (int i = 0; i < shape[depth]; ++i)
         {
             position[depth] = i;   
             // let's say here for each of the 4 we visit 5 elements, shape[1] = 5
+            
             ShapeDepth(shape, position, elem,depth + 1);
             
+            if (i < shape[depth] - 1)
+            {
+                Console.Write(", ");
+                // at the very end of the depth, depth = equal to the shape we break the line
+                if (depth < shape.Length - 1)
+                {
+                    Console.WriteLine(" ");
+                    Console.Write(new string(' ', "Avash".Length + depth + 1));
+                }
+            }
         }
+        
+        Console.Write("]");
     }
     
     // My mental model of tensors is like stacked up matrix
     // for 4x5 matrix each cell has 6 elem for example
     // now the dimension of matrix is agg everything except last one
+    // I am not sure but for each dimension torch adds one bracket there "[]"
 
     public void UnfoldTensor(int[] shape, float[] elem, int precision, Location loc)
     {
         Precision = precision;
 
         var positionCounter = new int[shape.Length];
-        Console.Write($"Tensor ([ ");
+        Console.Write($"tensor ([ ");
         ShapeDepth(shape, positionCounter, elem, 0);
         Console.Write($"] location={loc})");
     }
