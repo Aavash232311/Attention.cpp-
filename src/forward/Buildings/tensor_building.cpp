@@ -14,7 +14,7 @@ extern "C" void* Tensor_Create(
     const int* ptrShape, const int offset, int location, const int zero_init)
 {
     if (!ptrShape || offset <= 0 || (location != HOST && location != DEVICE))
-        return nullptr;
+        return nullptr; 
 
     try {
         return new Tensor<float>(

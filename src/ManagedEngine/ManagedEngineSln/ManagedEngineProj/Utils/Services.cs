@@ -1,3 +1,5 @@
+using ManagedEngineProj.Interop;
+
 namespace ManagedEngineProj.Utils;
 
 public class Services
@@ -10,63 +12,57 @@ public class Services
      * Note:- we can always open a thread for something like this. Which would be a topic for another day.
      */
 
-    private int _precision { get; set; } = 3;
+    private int Precision { get; set; } = 3;
 
-    private void DiveDimension(int depth, int maxDepth, int position, int[] positionVector, int[] shape, float[] tensor)
+    private void ShapeDepth(int[] shape, int[] position, float[] elem, int depth)
     {
-        if (depth == maxDepth)
+        // shape {4, 5, 6}
+        // position {Shape.Length}
+        // lets say for each of 4 children it visits 5 children and for each of 5 children it visits their 6 children.
+        // we will borrow similar logic what I used to write pre-ai era for game arrow key movement
+        // I did this on old days pre-ai very often epically for rendering complex ui in vanilla js, now that I am old sometimes this trips me.
+        if (depth == shape.Length)
         {
-            // Console.WriteLine($"Position: {position} Got called {depth} times");
-            return;
-        }
-        // Console.WriteLine($"Pos: {position} called {depth} times");
-        
-        // getting invoked n times for dimension d and updating a vector is a different thing
-        // here update vector
-        for (int i = 0; i < maxDepth; ++i)
-        {
-            positionVector[position] = i;   
-            // for current iteration "positionVector" is the coordinate for n-dimension array.
-            // Let's try to unfold this in my mind. I like to learn that's all. 
-            
-            // We have (B, T, C) tensor
-            // int idx = b * (T, C) + (t * C) + c
-            // I have used this many times in kernel launch. 
+            // iterate over that position, and then we will do one thing is calculated the index in that cont mem loc
+            // (B, T, C) = b * (T*C) + T*(c) + c
             int idx = 0;
-            // steps is loop over that position 
-            for (int btc = 0; btc < positionVector.Length; ++btc)
+            for (int i = 0; i < position.Length; ++i)
             {
-                // for example [1, 2, 3] is the current coord
-                // we will use LinQ to agg 
-                var partial = positionVector[btc] * shape.Skip(btc + 1).Aggregate(1, (a, b) => a * b);
+                var partial = position[i] * shape.Skip(i + 1).Aggregate(1, (x, y) => x * y);
                 idx += partial;
             }
-
-            if (0 <= idx && idx < tensor.Length)
+            
+            Console.Write($"{elem[idx]} ");
+            
+            if ((idx + 1) % shape[^1] == 0)
             {
-                Console.Write($"{tensor[idx].ToString($"F{_precision}")} ");
+                Console.WriteLine();
             }
-
-            // Console.WriteLine(string.Join(", ", positionVector));
-            //
-            DiveDimension(depth + 1, maxDepth, position, positionVector, shape, tensor);
+            
+            return;
         }
         
-        Console.WriteLine();
-    }
-    public void UnfoldTensor(int[] shape, float[] elem, int precision)
-    {
-        // Here for each dimension 4, 5, 6 we will create a recursive call again
-        // remember this is like a interface does not matter, all the heavy calculation are
-        // done by a cuda kernel. I am getting old, and sometimes I forget lots of things.
-        
-        _precision = precision;
-        
-        // my knowledge for this skipping math is we need this ijk...n position 
-        var positionCounter = new int[shape.Length];
-        for (int i = 0; i < shape.Length; ++i)
+        // for each dimension we have
+        for (int i = 0; i < shape[depth]; ++i)
         {
-            DiveDimension(0, shape[i], i, positionCounter, shape, elem);
+            position[depth] = i;   
+            // let's say here for each of the 4 we visit 5 elements, shape[1] = 5
+            ShapeDepth(shape, position, elem,depth + 1);
+            
         }
+    }
+    
+    // My mental model of tensors is like stacked up matrix
+    // for 4x5 matrix each cell has 6 elem for example
+    // now the dimension of matrix is agg everything except last one
+
+    public void UnfoldTensor(int[] shape, float[] elem, int precision, Location loc)
+    {
+        Precision = precision;
+
+        var positionCounter = new int[shape.Length];
+        Console.Write($"Tensor ([ ");
+        ShapeDepth(shape, positionCounter, elem, 0);
+        Console.Write($"] location={loc})");
     }
 }

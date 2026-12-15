@@ -51,7 +51,7 @@ public class Tensor: IDisposable
         var it = TensorNative.Tensor_Get(Item);
         Marshal.Copy(it, tempBuffer, 0, totalElements);
         
-        _services.UnfoldTensor(Shape, tempBuffer, precision);
+        _services.UnfoldTensor(Shape, tempBuffer, precision, Site);
         // return string.Join(", ", tempBuffer);
         return String.Empty;
     }
