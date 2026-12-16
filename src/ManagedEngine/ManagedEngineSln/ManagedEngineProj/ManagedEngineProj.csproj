@@ -24,4 +24,8 @@
         <Exec Command="cmake --build &quot;$(NativeBuildDir)&quot; --config $(Configuration) --target engine" />
     </Target>
 
+<PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+</PropertyGroup>
+
 </Project>

@@ -1,5 +1,5 @@
 using ManagedEngineProj.Interop;
-
+using System.Globalization;
 namespace ManagedEngineProj.Utils;
 
 public class Services
@@ -14,7 +14,7 @@ public class Services
 
     private int Precision { get; set; } = 3;
 
-    private void ShapeDepth(int[] shape, int[] position, float[] elem, int depth)
+    private void ShapeDepth<T>(int[] shape, int[] position, T[] elem, int depth)
     {
         // shape {4, 5, 6}
         // position {Shape.Length}
@@ -31,8 +31,8 @@ public class Services
                 var partial = position[i] * shape.Skip(i + 1).Aggregate(1, (x, y) => x * y);
                 idx += partial;
             }
-
-            Console.Write($"{elem[idx].ToString("F" + Precision)} ");
+            
+            Console.Write($"{((IFormattable)elem[idx]).ToString("F" + Precision, CultureInfo.InvariantCulture)} ");
             return;
         }
         Console.Write("[");
@@ -64,13 +64,13 @@ public class Services
     // now the dimension of matrix is agg everything except last one
     // I am not sure but for each dimension torch adds one bracket there "[]"
 
-    public void UnfoldTensor(int[] shape, float[] elem, int precision, Location loc)
+    public void UnfoldTensor<T>(int[] shape, T[] elem, int precision, Location loc)
     {
         Precision = precision;
 
         var positionCounter = new int[shape.Length];
         Console.Write($"tensor ([ ");
-        ShapeDepth(shape, positionCounter, elem, 0);
+        ShapeDepth<T>(shape, positionCounter, elem, 0);
         Console.Write($"] location={loc})");
     }
 }

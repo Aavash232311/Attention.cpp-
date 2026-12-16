@@ -6,7 +6,7 @@ using ManagedEngineProj.Utils;
 namespace ManagedEngineProj.Middleware;
 
 
-public class Tensor: IDisposable
+public class Tensor<T>: IDisposable
 {
     internal IntPtr Item { get; set; }
     private int Length { get; set; } = -1;
@@ -46,12 +46,27 @@ public class Tensor: IDisposable
     public override string ToString()
     { 
         int totalElements =  Shape.Aggregate(1, (a, b) => a * b);
-        var tempBuffer = new float[totalElements];
+        var tempBuffer = new T[totalElements];
         
         var it = TensorNative.Tensor_Get(Item);
-        Marshal.Copy(it, tempBuffer, 0, totalElements);
+        // Marshal.Copy(it, tempBuffer, 0, totalElements);
         
-        _services.UnfoldTensor(Shape, tempBuffer, precision, Site);
+        unsafe
+        {
+            fixed (T* dest = tempBuffer)
+            {
+                long byteCount = (long)totalElements * sizeof(T);
+
+                Buffer.MemoryCopy(
+                    (void*)it,
+                    dest,
+                    byteCount,
+                    byteCount
+                );
+            }
+        }
+        
+        _services.UnfoldTensor<T>(Shape, tempBuffer, precision, Site);
         // return string.Join(", ", tempBuffer);
         return String.Empty;
     }
