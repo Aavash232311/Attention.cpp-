@@ -9,7 +9,7 @@ public static class Program
 {
     public static void Main()
     {
-        var tensor = new Tensor([2, 2, 6], Location.Device, ZeroInit.Zero, DataType.Int32);
+        var tensor = new Tensor([2, 2, 6], Location.Device, ZeroInit.Zero, DataType.Float32);
         tensor.NormInit();
         Console.WriteLine(tensor);
     }

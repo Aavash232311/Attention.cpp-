@@ -53,6 +53,20 @@ jobs:
       - name: Build
         run: cmake --build build --target attention --parallel "$(nproc)"
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: debugger/requirements.txt
+
+      - name: Install debugger dependencies
+        run: python -m pip install -r debugger/requirements.txt
+
+      - name: Run kernel debugger
+        working-directory: debugger
+        run: python3 -m kernel_debugger
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
