@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using ManagedEngineProj.Middleware;
+using ManagedEngineProj.Core;
 
 namespace ManagedEngineProj.Interop;
 
