@@ -1,6 +1,6 @@
 #include "./tensor.hpp"
 #include "../forward/linear.hpp"
-
+#include <cstdint>
 
 static size_t sizeElem(const vector<int> &shape)
 {
@@ -95,5 +95,7 @@ Tensor<T> &Tensor<T>::NormalInit(const float stdDev, const float center)
 }
 
 template class Tensor<float>;
-template class Tensor<int>;
+template class Tensor<double>;
+template class Tensor<int32_t>;
+template class Tensor<int64_t>;
 // I am giving operator overloading a pause here for now

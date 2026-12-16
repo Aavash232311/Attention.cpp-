@@ -12,9 +12,9 @@ public class Services
      * Note:- we can always open a thread for something like this. Which would be a topic for another day.
      */
 
-    private int Precision { get; set; } = 3;
+    private string Format { get; set; } = string.Empty;
 
-    private void ShapeDepth<T>(int[] shape, int[] position, T[] elem, int depth)
+    private void ShapeDepth(int[] shape, int[] position, Array elem, int depth)
     {
         // shape {4, 5, 6}
         // position {Shape.Length}
@@ -32,7 +32,7 @@ public class Services
                 idx += partial;
             }
             
-            Console.Write($"{((IFormattable)elem[idx]).ToString("F" + Precision, CultureInfo.InvariantCulture)} ");
+            Console.Write($"{((IFormattable)elem.GetValue(idx)!).ToString(Format, CultureInfo.InvariantCulture)}");
             return;
         }
         Console.Write("[");
@@ -64,13 +64,13 @@ public class Services
     // now the dimension of matrix is agg everything except last one
     // I am not sure but for each dimension torch adds one bracket there "[]"
 
-    public void UnfoldTensor<T>(int[] shape, T[] elem, int precision, Location loc)
+    public void UnfoldTensor(int[] shape, Array elem, string format, Location loc)
     {
-        Precision = precision;
+        Format = format;
 
         var positionCounter = new int[shape.Length];
         Console.Write($"tensor ([ ");
-        ShapeDepth<T>(shape, positionCounter, elem, 0);
+        ShapeDepth(shape, positionCounter, elem, 0);
         Console.Write($"] location={loc})");
     }
 }

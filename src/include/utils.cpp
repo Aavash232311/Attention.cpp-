@@ -1,6 +1,7 @@
 #include <iostream>
 #include <cuda_runtime.h>
 #include "./utils.hpp"
+#include <cstdint>
 
 /**
  * @class showHashMap
@@ -759,6 +760,11 @@ template void Utility::printFlatArray2D<int>(const int*, int, int, const std::st
 template void Utility::printFlatArray2D<float>(const float*, int, int, const std::string&);
 
 template void Utility::printFlatArray3D<float>(const float *, const int, const int, const int, const bool,const std::string&);
+template void Utility::printFlatArray3D<double>(const double *, const int, const int, const int, const bool,const std::string&);
+
+template void Utility::printFlatArray3D<int32_t>(const int32_t *, const int, const int, const int, const bool,const std::string&);
+template void Utility::printFlatArray3D<int64_t>(const int64_t *, const int, const int, const int, const bool,const std::string&);
+
 template std::vector<std::vector<int>> Utility::flatArrToVec<int>(const float *, int, int);
 template std::vector<std::vector<float>> Utility::flatArrToVec<float>(const float *, int, int);
 
