@@ -19,7 +19,7 @@ public partial class Tensor
             _ => throw new NotSupportedException()
         };
 
-        var data = TensorNative.Tensor_Get(Item, DataTypes);
+        var data = TensorNative.Tensor_Get(Handle, DataTypes);
         if (data == IntPtr.Zero)
             throw new InvalidOperationException($"Native tensor copy failed for {DataTypes}.");
 

@@ -1,3 +1,4 @@
+using System;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
 
@@ -6,7 +7,7 @@ namespace ManagedEngineProj.Core;
 
 public partial class Tensor: IDisposable
 {
-    private IntPtr Item { get; set; }
+    private IntPtr Handle { get; set; }
     protected int Length { get; set; }
     private int[] ShapeVector { get; set; }
     private Location Site { get; set; }
@@ -14,22 +15,22 @@ public partial class Tensor: IDisposable
     private readonly Services _services = new Services();
     private string Format { get; set; }
     protected int ElementSize { get; set; }
-    
+
     public Tensor(int[] shape, Location loc, ZeroInit zeroInit, DataType dataType = DataType.Float32)
     {
-        Item = TensorNative.Tensor_Create(
+        Handle = TensorNative.Tensor_Create(
             shape, shape.Length, loc, zeroInit, dataType);
         Length = shape.Length;
         ShapeVector = shape;
         Site = loc;
         DataTypes = dataType;
-        
+
         var format = dataType switch
         {
             DataType.Float32 => "G9",
             DataType.Float64 => "G17",
-            DataType.Int32   => "G",
-            DataType.Int64   => "G",
+            DataType.Int32 => "G",
+            DataType.Int64 => "G",
             _ => throw new NotSupportedException()
         };
 
@@ -41,17 +42,24 @@ public partial class Tensor: IDisposable
             DataType.Int64 => sizeof(long),
             _ => throw new NotSupportedException()
         };
-        
+
         Format = format;
         ElementSize = elementSize;
     }
     
+    public string this[int index]
+    {
+        get => string.Empty;
+        set { }
+    }
+
+
     public void Dispose()
     {
-        if (Item != IntPtr.Zero)
+        if (Handle != IntPtr.Zero)
         {
-            TensorNative.Tensor_Free(Item);
-            Item = IntPtr.Zero;
+            TensorNative.Tensor_Free(Handle);
+            Handle = IntPtr.Zero;
         }
         
         // not running this object's cleanup as disposer cleanup 
@@ -73,7 +81,6 @@ public partial class Tensor: IDisposable
             Console.Write(string.Join(", ", ShapeVector));
             Console.WriteLine($"], location={Site})");
             return string.Empty;
-            
         }
     }
     
@@ -84,6 +91,6 @@ public partial class Tensor: IDisposable
     
     public void NormInit()
     {
-        TensorNative.Tensor_NormalInit(Item, DataTypes);
+        TensorNative.Tensor_NormalInit(Handle, DataTypes);
     }
 }
