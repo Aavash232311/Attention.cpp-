@@ -8,7 +8,7 @@ public partial class Tensor
 
     protected virtual void PrintTensorScreen()
     {
-        var totalElements = Shape.Aggregate(1, (a, b) => a * b);
+        var totalElements = ShapeVector.Aggregate(1, (a, b) => a * b);
 
         Array tempBuffer = DataTypes switch
         {
@@ -48,7 +48,7 @@ public partial class Tensor
         {
             TensorNative.Tensor_Free(data);
         }
-        _services.UnfoldTensor(Shape, tempBuffer, Format, Site);
+        _services.UnfoldTensor(ShapeVector, tempBuffer, Format, Site);
     }
 
 }

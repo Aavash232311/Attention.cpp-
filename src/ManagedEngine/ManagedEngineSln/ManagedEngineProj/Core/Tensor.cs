@@ -8,7 +8,7 @@ public partial class Tensor: IDisposable
 {
     private IntPtr Item { get; set; }
     protected int Length { get; set; }
-    private int[] Shape { get; set; }
+    private int[] ShapeVector { get; set; }
     private Location Site { get; set; }
     private DataType DataTypes { get; set; }
     private readonly Services _services = new Services();
@@ -20,7 +20,7 @@ public partial class Tensor: IDisposable
         Item = TensorNative.Tensor_Create(
             shape, shape.Length, loc, zeroInit, dataType);
         Length = shape.Length;
-        Shape = shape;
+        ShapeVector = shape;
         Site = loc;
         DataTypes = dataType;
         
@@ -63,6 +63,18 @@ public partial class Tensor: IDisposable
     {
         PrintTensorScreen();
         return string.Empty;
+    }
+    
+    public string Shape
+    {
+        get
+        {
+            Console.Write("Tensor([");
+            Console.Write(string.Join(", ", ShapeVector));
+            Console.WriteLine($"], location={Site})");
+            return string.Empty;
+            
+        }
     }
     
     ~Tensor()

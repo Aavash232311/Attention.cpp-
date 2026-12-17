@@ -68,7 +68,7 @@ partial class Services
         Format = format;
 
         var positionCounter = new int[shape.Length];
-        Console.Write($"tensor ([ ");
+        Console.Write($"tensor([ ");
         ShapeDepth(shape, positionCounter, elem, 0);
         Console.Write($"] location={loc})");
     }
