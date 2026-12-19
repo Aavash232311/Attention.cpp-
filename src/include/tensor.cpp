@@ -11,30 +11,54 @@ static size_t sizeElem(const vector<int> &shape)
 }
 
 template <typename T>
-Tensor<T>::Tensor(const vector<int> &shape, const Location location, const bool zero_init)
+void Tensor<T>::ZeroInit(const int &val) {
+    const size_t count = sizeElem(shape);
+
+    if (location == HOST) {
+        for (size_t i = 0; i < N; ++i)
+            tensor[i] = val;
+    }else {
+        T* tempCPU = static_cast<T*>(malloc(count * sizeof(T)));
+
+        for (size_t i = 0; i < count; ++i)
+            tempCPU[i] = static_cast<T>(val);
+
+
+
+        cudaMemcpy(
+            tensor,
+            tempCPU,
+            count * sizeof(T),
+            cudaMemcpyHostToDevice
+        );
+
+        free(tempCPU);
+    }
+}
+
+
+template <typename T>
+Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitType initType, const float stdDev, const float center)
     : shape(shape), location(location)
 {
     size_t count = sizeElem(shape);
-    if (location == DEVICE)
-    {
-        cudaMalloc(&tensor, count * sizeof(T));
-        if (zero_init)
-        {
-            cudaMemset(tensor, 0, count * sizeof(T));
-        }
-    }
-    else
-    {
-        tensor = static_cast<T *>(malloc(count * sizeof(T)));
-        if (zero_init)
-        {
-            for (size_t i = 0; i < count; ++i)
-            {
-                tensor[i] = 0;
-            }
-        }
-    }
     this->N = count;
+
+    if (location == HOST) {
+        tensor = static_cast<T *>(malloc(N * sizeof(T)));
+    }else {
+        cudaMalloc((void**)&tensor, count * sizeof(T));
+    }
+
+    if (initType == Zero) {
+        ZeroInit(0);
+    }else if (initType == Ones) {
+        ZeroInit(1);
+    }
+    else if (initType == Normal) {
+        NormalInit(stdDev, center);
+    }
+
 }
 
 template <typename T>
@@ -60,7 +84,6 @@ template <typename T>
 Tensor<T> &Tensor<T>::NormalInit(const float stdDev, const float center)
 {
     std::mt19937 gen(1234);
-
     normal_distribution<float> gaussian(center, stdDev);
     // This single kernel launch will be complicated do here
     // Its initialized once from a single instance so just create in CPU and
@@ -69,6 +92,11 @@ Tensor<T> &Tensor<T>::NormalInit(const float stdDev, const float center)
     T *tempCPU = nullptr;
     if (location == DEVICE)
     {
+        if (tensor == nullptr) {
+            // allocate it here, this was designed to be a different thing anyway
+            const size_t count = sizeElem(shape);
+            cudaMalloc(&tensor, count * sizeof(T));
+        }
         tempCPU = static_cast<T *>(malloc(N * sizeof(T)));
     }
 

@@ -48,11 +48,11 @@ d_model(d_model), num_heads(num_heads), vocab_size(vocab_size), batch_size(batch
     DeviceSoftmaxBLout = network.get("softmax.buffer.cross_entrpy").get();
 
     // (N) across all of the BT we will have the loss.
-    network.put("cross_entropy.interface", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len}, DEVICE, true));
+    network.put("cross_entropy.interface", std::make_unique<Tensor<float>>(std::vector<int>{batch_size, seq_len}, DEVICE, Zero));
     outCrossEntropyDevice = network.get("cross_entropy.interface").get();
 
     // YOU DO NEED THIS PART BECAUSE ANOTHER KERNEL FOR THE CROSS ENTROPY LOSS WILL BE USING THIS.
-    network.put("one_hot_encode_out", std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, seq_len, batch_size}, DEVICE, true));
+    network.put("one_hot_encode_out", std::make_unique<Tensor<float>>(std::vector<int>{vocab_size, seq_len, batch_size}, DEVICE, Zero));
     yHotEncodeDeviceOut = network.get("one_hot_encode_out").get();
 
 

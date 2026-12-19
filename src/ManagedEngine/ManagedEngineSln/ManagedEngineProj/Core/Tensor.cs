@@ -5,7 +5,7 @@ using ManagedEngineProj.Utils;
 namespace ManagedEngineProj.Core;
 
 
-public partial class Tensor: IDisposable
+public partial class Tensor : IDisposable
 {
     private IntPtr Handle { get; set; }
     protected int Length { get; set; }
@@ -16,13 +16,14 @@ public partial class Tensor: IDisposable
     private string Format { get; set; }
     protected int ElementSize { get; set; }
 
-    public Tensor(int[] shape, Location loc, ZeroInit zeroInit, DataType dataType = DataType.Float32)
+
+    private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
+        InitType initType = InitType.Rand, float stdDev = 0.9f, float center = 0.0f)
     {
-        Handle = TensorNative.Tensor_Create(
-            shape, shape.Length, loc, zeroInit, dataType);
+        Handle = TensorNative.Tensor_Create(shape, shape.Length, location, initType, dataType, stdDev, center);
         Length = shape.Length;
         ShapeVector = shape;
-        Site = loc;
+        Site = location;
         DataTypes = dataType;
 
         var format = dataType switch
@@ -45,12 +46,29 @@ public partial class Tensor: IDisposable
 
         Format = format;
         ElementSize = elementSize;
+    
+}
+
+public static Tensor Zeros(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
+        => new Tensor(shape, location:location, dataType:dataType, initType:InitType.Zero);
+    
+    public static Tensor Ones(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
+        => new Tensor(shape, location:location, dataType:dataType, initType:InitType.Ones);
+
+
+    public static Tensor Normal(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
+        float stdDev = 0.9f, float center = 0.0f)
+    {
+        return new Tensor(shape, location:location, dataType:dataType, initType:InitType.Normal, stdDev:stdDev, center:center);
     }
+    
     
     public string this[params int[] indexes]
     {
         get
         {
+            if (Handle == IntPtr.Zero)
+                return string.Empty;
             return FetchTensorRanges(indexes);;
         }
     }
@@ -71,6 +89,10 @@ public partial class Tensor: IDisposable
     
     public override string ToString()
     {
+        // we do not want anything on un-init pointers.
+        if (Handle == IntPtr.Zero)
+            return string.Empty;
+        
         PrintTensorScreen();
         return string.Empty;
     }
@@ -89,10 +111,5 @@ public partial class Tensor: IDisposable
     ~Tensor()
     {
         Dispose();
-    }
-    
-    public void NormInit()
-    {
-        TensorNative.Tensor_NormalInit(Handle, DataTypes);
     }
 }

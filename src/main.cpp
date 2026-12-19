@@ -94,21 +94,17 @@ int main()
     // Debug comparisons require fresh forward/backward dumps for this config.
     if (debug)
         model->train(epoch);
-    //  // For this 12-character prompt, the position-wise next-character target is
-    //  // "he cat sat o"; the final-position next character is 'o'.
+     // For this 12-character prompt, the position-wise next-character target is
+     // "he cat sat o"; the final-position next character is 'o'.
     // const std::string prompt = "the cat sat. the dog ran.";
     // model->train(epoch);
     // model->forward(prompt, charPool);
-    //
-    //
 
 
 
-    const auto tensor = std::make_unique<Tensor<int64_t>>(std::vector<int>{2, 3, 4}, DEVICE, true);
-    tensor->NormalInit();
-
-    utils->printFlatArray3D<int64_t>(tensor->get(), 2, 3, 4, false, "device");
-    // network.printMap();
+    // const auto tensor = std::make_unique<Tensor<float>>(std::vector<int>{2, 3, 4}, DEVICE, Normal);
+    // utils->printFlatArray3D<float>(tensor->get(), 2, 3, 4, false, "device");
+    // // // network.printMap();
 
 
     const auto end = std::chrono::high_resolution_clock::now();

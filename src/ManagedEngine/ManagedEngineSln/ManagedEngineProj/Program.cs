@@ -9,9 +9,9 @@ public static class Program
 {
     public static void Main()
     {
-        var tensor = new Tensor([2], Location.Device, ZeroInit.Zero, DataType.Float32);
-        tensor.NormInit();
-        
-        Console.WriteLine(tensor[1]);
+        var tensor = Tensor.Zeros([2, 2, 3]);
+        var tensor1 = Tensor.Ones([2, 2, 2], location:Location.Device);
+   
+        Console.WriteLine(tensor1);
     }
 }

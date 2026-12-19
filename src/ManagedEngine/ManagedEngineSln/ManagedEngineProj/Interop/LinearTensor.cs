@@ -10,6 +10,15 @@ public enum ZeroInit
   None
 };
 
+
+enum InitType
+{
+    Zero,
+    Ones,
+    Rand,
+    Normal,
+};
+
 public enum Location
 {
     Host,
@@ -29,13 +38,10 @@ internal static class TensorNative
     private const string Lib = "libengine.so";
     
     [DllImport(Lib)]
-    internal static extern IntPtr Tensor_Create([In] int[] shape, int offset, Location location, ZeroInit zeroInit, DataType dataType);
+    internal static extern IntPtr Tensor_Create([In] int[] shape, int offset, Location location, InitType initType, DataType dataType, float stdDev, float center);
 
     [DllImport(Lib)]
     internal static extern IntPtr Tensor_Get(IntPtr handle, DataType dataType);
-    
-    [DllImport(Lib)]
-    internal static extern IntPtr Tensor_NormalInit(IntPtr handle, DataType dataType);
     
     [DllImport(Lib)]
     internal static extern void Tensor_Free(IntPtr ptr);

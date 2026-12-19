@@ -24,21 +24,25 @@ namespace {
 
 
 extern "C" void* Tensor_Create(
-    const int* ptrShape, const int offset, int location, const int zero_init, DataType dataType)
+    const int* ptrShape, const int offset, int location, const InitType initType, const DataType dataType, const float stdDev, const float center)
 {
     if (!ptrShape || offset <= 0 || (location != HOST && location != DEVICE))
         return nullptr;
 
     try {
+
         if (dataType == Float64) {
-            return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),zero_init != 0);
+            return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
         }else if (dataType == Int32) {
-            return new Tensor<int32_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),zero_init != 0);
+            return new Tensor<int32_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
         }else if (dataType == Int64) {
-            return new Tensor<int64_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),zero_init != 0);
+            return new Tensor<int64_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
         }else {
-            return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),zero_init != 0);
+            return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
         }
+
+
+
 
     } catch (...) {
         return nullptr;
@@ -46,7 +50,7 @@ extern "C" void* Tensor_Create(
 }
 
 template <typename T>
-void* copy_tensor_to_host(Tensor<T>* tensor) {
+static void* copy_tensor_to_host(Tensor<T>* tensor) {
     const size_t bytes = tensor->N * sizeof(T);
     auto* host = static_cast<T*>(malloc(bytes));
     if (!host)
@@ -67,7 +71,7 @@ void* copy_tensor_to_host(Tensor<T>* tensor) {
     return host;
 }
 
-extern "C" void* Tensor_Get(void* handle, int dataType) {
+extern "C" void* Tensor_Get(void* handle, const int dataType) {
     if (!handle)
         return nullptr;
 
@@ -87,32 +91,6 @@ extern "C" void* Tensor_Get(void* handle, int dataType) {
 
 extern "C" void Tensor_Free(void* ptr) {
     free(ptr);
-}
-
-
-extern "C" void* Tensor_NormalInit(void* handle, int dataType)
-{
-    if (!handle)
-        return nullptr;
-
-    switch (dataType) {
-        case Float32:
-            static_cast<Tensor<float>*>(handle)->NormalInit();
-            break;
-        case Float64:
-            static_cast<Tensor<double>*>(handle)->NormalInit();
-            break;
-        case Int32:
-            static_cast<Tensor<int32_t>*>(handle)->NormalInit();
-            break;
-        case Int64:
-            static_cast<Tensor<int64_t>*>(handle)->NormalInit();
-            break;
-        default:
-            return nullptr;
-    }
-
-    return handle;
 }
 
 

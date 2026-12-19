@@ -19,6 +19,14 @@ enum Location
     HOST,
     DEVICE
 };
+
+enum InitType
+{
+    Zero,
+    Ones,
+    Rand,
+    Normal,
+};
 // Minimal tensor
 template <typename T>
 class Tensor
@@ -26,16 +34,18 @@ class Tensor
 private:
     T *tensor = nullptr;
 
+    Tensor<T>& NormalInit(float stdDev = 0.9f, float center=0.0f);
+
 public:
     vector<int> shape;
     Location location;
     size_t N = 1;
 
-    explicit Tensor(const vector<int> &shape, Location location, bool zero_init = false);
+    explicit Tensor(const vector<int> &shape, Location location, InitType initType = Zero, float stdDev = 0.9f, float center=0.0f);
     Tensor(const Tensor &) = delete;
     Tensor &operator=(const Tensor &) = delete;
 
-    Tensor<T>& NormalInit(float stdDev = 0.9f, float center=0.0f);
+
     T *get();
 
     // The owner must stay alive while its pointer is being used.
@@ -43,6 +53,8 @@ public:
     {
         return tensor;
     }
+
+    void ZeroInit(const int&) ;
 
     explicit operator T *() && = delete;
     ~Tensor();
