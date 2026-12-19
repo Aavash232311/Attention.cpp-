@@ -47,9 +47,28 @@ public partial class Tensor: IDisposable
         ElementSize = elementSize;
     }
     
-    public string this[int index]
+    public string this[params int[] indexes]
     {
-        get => string.Empty;
+        get
+        {
+            // here in this range, we would only want to
+            // display the tensors of the selected range.
+            // for ex: we have larger shape:- [2, 2, 6, 3]
+            // I like to imagine this in this way
+            // 2x2x6 places with [3] element from left to right
+            
+            // when we way matrix[row, col] then matrix[row] gives tow
+            // matrix[col] gives columns.
+            
+            
+            foreach (var index in indexes)
+            {
+                
+                Console.Write(index + " ");
+            }
+            
+            return string.Empty;
+        }
         set { }
     }
 

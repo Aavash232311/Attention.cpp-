@@ -10,7 +10,6 @@ partial class Services
      *
      * Note:- we can always open a thread for something like this. Which would be a topic for another day.
      */
-
     private string Format { get; set; } = string.Empty;
 
     private void ShapeDepth(int[] shape, int[] position, Array elem, int depth)
