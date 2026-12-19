@@ -5,8 +5,11 @@ namespace ManagedEngineProj.Core;
 
 public partial class Tensor
 {
-
-    protected virtual void PrintTensorScreen()
+    /// <summary>
+    /// Our C# framework here manages tensor operations while leaving heavy part on C++ side.
+    /// This fetches flat cont array based on the tensor specified datatypes on a temp buffer.
+    /// </summary>
+    protected virtual Array GetTempBuffer()
     {
         var totalElements = ShapeVector.Aggregate(1, (a, b) => a * b);
 
@@ -48,7 +51,43 @@ public partial class Tensor
         {
             TensorNative.Tensor_Free(data);
         }
-        _services.UnfoldTensor(ShapeVector, tempBuffer, Format, Site);
+        
+        return tempBuffer;
+    }
+    protected virtual void PrintTensorScreen()
+    {
+        _services.UnfoldTensor(ShapeVector, GetTempBuffer(), Format, Site);
+    }
+
+
+    protected virtual string FetchTensorRanges(params int[] indexes)
+    {
+        // here in this range, we would only want to
+        // display the tensors of the selected range.
+        // for ex: we have larger shape:- [2, 2, 6, 3]
+        // I like to imagine this in this way
+        // 2x2x6 places with [3] element from left to right
+            
+        // when we way matrix[row, col] then matrix[row] gives tow
+        // matrix[col] gives columns.
+            
+        // let's split the problem into three different case
+        // C1: 1-D [...N]. only one possible [get N]
+        // C2: 2-D NxN. two possible [N, N] 
+
+        if (ShapeVector.Length == 1)
+        {
+            if (indexes.Length >= 2) throw new Exception($"Index out of range. For: [{string.Join(" ", indexes)}]");
+            
+            
+            return $"Tensor([], location={Site})";
+        }
+            
+        foreach (var index in indexes)
+        {
+        }
+
+        return string.Empty;
     }
 
 }
