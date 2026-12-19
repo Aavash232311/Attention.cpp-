@@ -38,7 +38,7 @@ void Tensor<T>::ZeroInit(const int &val) {
 
 
 template <typename T>
-Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitType initType, const float stdDev, const float center)
+Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitType initType, const float stdDev, const float center, const int fill)
     : shape(shape), location(location)
 {
     size_t count = sizeElem(shape);
@@ -57,6 +57,8 @@ Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitT
     }
     else if (initType == Normal) {
         NormalInit(stdDev, center);
+    }else if (initType == Fill) {
+        ZeroInit(fill);
     }
 
 }

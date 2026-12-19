@@ -10,8 +10,12 @@ public static class Program
     public static void Main()
     {
         var tensor = Tensor.Zeros([2, 2, 3]);
-        var tensor1 = Tensor.Ones([2, 2, 2], location:Location.Device);
-   
+        var tensor1 = Tensor.Ones([2, 2, 2], location:Location.Device,  dataType:DataType.Int64);
+        var tensor2 = Tensor.Normal([2, 2, 2], stdDev:0.9f, center:0.0f, dataType:DataType.Float32, location:Location.Device);
+        
+        
+        Console.WriteLine(tensor);
         Console.WriteLine(tensor1);
+        Console.WriteLine(tensor2);
     }
 }

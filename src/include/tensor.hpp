@@ -26,6 +26,7 @@ enum InitType
     Ones,
     Rand,
     Normal,
+    Fill
 };
 // Minimal tensor
 template <typename T>
@@ -41,7 +42,7 @@ public:
     Location location;
     size_t N = 1;
 
-    explicit Tensor(const vector<int> &shape, Location location, InitType initType = Zero, float stdDev = 0.9f, float center=0.0f);
+    explicit Tensor(const vector<int> &shape, Location location, InitType initType = Zero, float stdDev = 0.9f, float center=0.0f, int fill=0);
     Tensor(const Tensor &) = delete;
     Tensor &operator=(const Tensor &) = delete;
 

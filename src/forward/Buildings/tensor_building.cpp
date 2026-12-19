@@ -24,7 +24,7 @@ namespace {
 
 
 extern "C" void* Tensor_Create(
-    const int* ptrShape, const int offset, int location, const InitType initType, const DataType dataType, const float stdDev, const float center)
+    const int* ptrShape, const int offset, int location, const InitType initType, const DataType dataType, const float stdDev, const float center, const int fill = 1)
 {
     if (!ptrShape || offset <= 0 || (location != HOST && location != DEVICE))
         return nullptr;
@@ -32,13 +32,13 @@ extern "C" void* Tensor_Create(
     try {
 
         if (dataType == Float64) {
-            return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
+            return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }else if (dataType == Int32) {
-            return new Tensor<int32_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
+            return new Tensor<int32_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }else if (dataType == Int64) {
-            return new Tensor<int64_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
+            return new Tensor<int64_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }else {
-            return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center);
+            return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }
 
 
