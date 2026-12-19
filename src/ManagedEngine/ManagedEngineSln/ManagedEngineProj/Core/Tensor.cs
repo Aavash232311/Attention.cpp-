@@ -51,8 +51,7 @@ public partial class Tensor: IDisposable
     {
         get
         {
-            FetchTensorRanges(indexes);
-            return string.Empty;
+            return FetchTensorRanges(indexes);;
         }
     }
 

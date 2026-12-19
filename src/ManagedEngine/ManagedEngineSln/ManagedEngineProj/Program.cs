@@ -12,9 +12,6 @@ public static class Program
         var tensor = new Tensor([2], Location.Device, ZeroInit.Zero, DataType.Float32);
         tensor.NormInit();
         
-        Console.WriteLine(tensor);
-        Console.WriteLine(tensor.Shape);
-        
         Console.WriteLine(tensor[1]);
     }
 }

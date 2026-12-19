@@ -79,8 +79,10 @@ public partial class Tensor
         {
             if (indexes.Length >= 2) throw new Exception($"Index out of range. For: [{string.Join(" ", indexes)}]");
             
+            object? arr = GetTempBuffer().GetValue(indexes[0]);
+            // depending upon the datatype we make return this as an array
             
-            return $"Tensor([], location={Site})";
+            return $"Tensor([{arr}], location={Site})";
         }
             
         foreach (var index in indexes)
