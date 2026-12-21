@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
 
@@ -15,7 +16,7 @@ public partial class Tensor : IDisposable
     private readonly Services _services = new Services();
     private string Format { get; set; }
     protected int ElementSize { get; set; }
-
+    
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
         InitType initType = InitType.Rand, float stdDev = 0.9f, float center = 0.0f)
@@ -47,9 +48,56 @@ public partial class Tensor : IDisposable
         Format = format;
         ElementSize = elementSize;
     
-}
+    }
 
-public static Tensor Zeros(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
+    private Tensor(Array t, Location location = Location.Host)
+    {
+        Type type = t.GetType().GetElementType()!;
+
+        Debug.Assert(
+            type == typeof(int) ||
+            type == typeof(long) ||
+            type == typeof(float) ||
+            type == typeof(double),
+            "Unsupported datatype"
+        );
+
+        if (type == typeof(int))
+        {
+            DataTypes = DataType.Int32;
+        }else if (type == typeof(long))
+        {
+            DataTypes = DataType.Int64;
+        }else if (type == typeof(float))
+        {
+            DataTypes = DataType.Float32;
+        }else if (type == typeof(double))
+        {
+            DataTypes = DataType.Float64;
+        }
+        Site = location;
+        // Now we want to pass this data and create the tensor in C++
+        
+
+        // unsafe
+        // {
+        //     fixed (float* ptr = t)
+        //     {
+        //         // ptr = pointer to first element
+        //         // length = total number of elements
+        //
+        //         Console.WriteLine((nint)ptr);
+        //         Console.WriteLine(length);
+        //     }
+        // }
+    }
+
+    public static Tensor Init(Array tensor, Location location = Location.Host)
+    {
+        return new Tensor(tensor, location);
+    }
+
+    public static Tensor Zeros(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
         => new Tensor(shape, location:location, dataType:dataType, initType:InitType.Zero);
     
     public static Tensor Ones(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)

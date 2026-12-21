@@ -30,7 +30,6 @@ extern "C" void* Tensor_Create(
         return nullptr;
 
     try {
-
         if (dataType == Float64) {
             return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }else if (dataType == Int32) {
@@ -40,9 +39,6 @@ extern "C" void* Tensor_Create(
         }else {
             return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
         }
-
-
-
 
     } catch (...) {
         return nullptr;

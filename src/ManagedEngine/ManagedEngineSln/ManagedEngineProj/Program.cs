@@ -17,5 +17,7 @@ public static class Program
         Console.WriteLine(tensor);
         Console.WriteLine(tensor1);
         Console.WriteLine(tensor2);
+
+        var query = Tensor.Init(new int [2, 2, 3]);
     }
 }
