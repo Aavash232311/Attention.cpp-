@@ -118,12 +118,12 @@ public partial class Tensor : IDisposable
     }
     
     
-    public string this[params int[] indexes]
+    public Tensor this[params int[] indexes]
     {
         get
         {
             if (Handle == IntPtr.Zero)
-                return string.Empty;
+                return null;
             return FetchTensorRanges(indexes);;
         }
     }

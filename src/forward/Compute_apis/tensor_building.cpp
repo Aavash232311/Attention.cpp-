@@ -97,21 +97,21 @@ extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeO
 
     if (dataType == Float32) {
         // Note I will come back here its doing zero init at first and then. I will have to think through about the tradeoff
-        auto* tensor = new Tensor<float>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        auto* tensor = new Tensor<float>(shapeVector, static_cast<Location>(location), InitType::Raw);
         if (const bool copySuccess = CopyTensorData<float>(tensor, static_cast<const float*>(ptr), location); !copySuccess) {
             delete tensor;
             return nullptr;
         }
         return tensor;
     }else if (dataType == Float64) {
-        auto* tensor = new Tensor<double>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        auto* tensor = new Tensor<double>(shapeVector, static_cast<Location>(location), InitType::Raw);
         if (const bool copySuccess = CopyTensorData<double>(tensor, static_cast<const double*>(ptr), location); !copySuccess) {
             delete tensor;
             return nullptr;
         }
         return tensor;
     }else if (dataType == Int32) {
-        auto* tensor = new Tensor<int32_t>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        auto* tensor = new Tensor<int32_t>(shapeVector, static_cast<Location>(location), InitType::Raw);
 
         if (!CopyTensorData<int32_t>(tensor, static_cast<const int32_t*>(ptr), location))
         {
@@ -120,7 +120,7 @@ extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeO
         }
         return tensor;
     }else {
-        auto* tensor = new Tensor<int64_t>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        auto* tensor = new Tensor<int64_t>(shapeVector, static_cast<Location>(location), InitType::Raw);
 
         if (!CopyTensorData<int64_t>(tensor, static_cast<const int64_t*>(ptr), location))
         {

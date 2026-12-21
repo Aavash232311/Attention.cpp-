@@ -60,7 +60,7 @@ public partial class Tensor
     }
 
 
-    protected virtual string FetchTensorRanges(params int[] indexes)
+    protected virtual Tensor FetchTensorRanges(params int[] indexes)
     {
         // here in this range, we would only want to
         // display the tensors of the selected range.
@@ -74,22 +74,37 @@ public partial class Tensor
         // let's split the problem into three different case
         // C1: 1-D [...N]. only one possible [get N]
         // C2: 2-D NxN. two possible [N, N] 
+        
 
-        if (ShapeVector.Length == 1)
+        if (ShapeVector.Rank == 1)
         {
             if (indexes.Length >= 2) throw new Exception($"Index out of range. For: [{string.Join(" ", indexes)}]");
             
-            object? arr = GetTempBuffer().GetValue(indexes[0]);
-            // depending upon the datatype we make return this as an array
+            object? val = GetTempBuffer().GetValue(indexes[0]);
+            // we return a separate new object from that parent tensor 
             
-            return $"Tensor([{arr}], location={Site})";
+            Array arr;
+
+            if (val is int i)
+                arr = new int[] { i };
+            else if (val is long l)
+                arr = new long[] { l };
+            else if (val is float f)
+                arr = new float[] { f };
+            else if (val is double d)
+                arr = new double[] { d };
+            else
+                throw new NotSupportedException($"Unsupported datatype: {val.GetType()}");
+
+            var tensor = new Tensor(arr, location:Site);
+            return tensor;
         }
             
         foreach (var index in indexes)
         {
         }
 
-        return string.Empty;
+        return null;
     }
 
 }

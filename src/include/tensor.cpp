@@ -23,8 +23,6 @@ void Tensor<T>::ZeroInit(const int &val) {
         for (size_t i = 0; i < count; ++i)
             tempCPU[i] = static_cast<T>(val);
 
-
-
         cudaMemcpy(
             tensor,
             tempCPU,
@@ -60,6 +58,8 @@ Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitT
     }else if (initType == Fill) {
         ZeroInit(fill);
     }
+
+    // cudaMemSet etc might be costly so if we pass in the raw init then nothing.
 
 }
 

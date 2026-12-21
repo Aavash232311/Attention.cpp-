@@ -26,7 +26,8 @@ enum InitType
     Ones,
     Rand,
     Normal,
-    Fill
+    Fill,
+    Raw
 };
 // Minimal tensor
 template <typename T>

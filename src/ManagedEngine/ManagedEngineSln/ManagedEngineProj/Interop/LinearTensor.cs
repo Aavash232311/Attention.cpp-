@@ -17,6 +17,7 @@ enum InitType
     Ones,
     Rand,
     Normal,
+    Raw
 };
 
 public enum Location
