@@ -34,4 +34,30 @@ static void* copy_tensor_to_host(Tensor<T>* tensor) {
     return host;
 }
 
+template <typename T>
+static bool CopyTensorData(
+    Tensor<T>* tensor,
+    const T* ptr,
+    const int location
+) {
+    const size_t bytes = tensor->N * sizeof(T);
+    if (location == HOST) {
+        std::memcpy(tensor->get(), ptr, bytes);
+        return true;
+    }
+
+    const cudaError_t err = cudaMemcpy(
+        tensor->get(),
+        ptr,
+        bytes,
+        cudaMemcpyHostToDevice
+    );
+
+    if (err != cudaSuccess) {
+        return false;
+    }
+
+    return true;
+}
+
 #endif //CHARACTER_TRANSFORMER_API_HELPER_H

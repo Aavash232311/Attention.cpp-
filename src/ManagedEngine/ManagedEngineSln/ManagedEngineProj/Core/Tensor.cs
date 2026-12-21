@@ -13,10 +13,10 @@ public partial class Tensor : IDisposable
     protected int Length { get; set; }
     private int[] ShapeVector { get; set; }
     private Location Site { get; set; }
-    private DataType DataTypes { get; set; }
     private readonly Services _services = new Services();
     private string Format { get; set; }
     protected int ElementSize { get; set; }
+    public DataType DataTypes { get; set; }
     
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
@@ -89,8 +89,7 @@ public partial class Tensor : IDisposable
         {
             fixed (void* ptr = &MemoryMarshal.GetArrayDataReference(t))
             { 
-                Handle = TensorNative.Tensor_Create_Float((IntPtr)ptr, shape, shape.Length, Site);
-                Console.WriteLine($"0x{(nuint)ptr:X}");
+                Handle = TensorNative.Tensor_Init((IntPtr)ptr, shape, shape.Length, Site, DataTypes);
             }
         }
 

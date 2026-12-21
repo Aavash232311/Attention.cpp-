@@ -61,6 +61,15 @@ extern "C" void* Tensor_Create(
 }
 
 
+
+/**
+ * @class Tensor_Get
+ * @brief Returns a tensor. Fresh copy pointer.
+ *
+ * @param handle: which pointer
+ * @param dataType: which datatype
+ *
+ */
 extern "C" void* Tensor_Get(void* handle, const int dataType) {
     if (!handle)
         return nullptr;
@@ -80,25 +89,51 @@ extern "C" void* Tensor_Get(void* handle, const int dataType) {
 }
 
 
-extern "C" void* Tensor_Create_Float(const float* ptr, const int* shape, const int shapeOffset, int location) {
+extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeOffset, int location, const DataType dataType) {
     if (!ptr || !shape || shapeOffset <= 0 || (location != HOST && location != DEVICE))
         return nullptr;
 
     const auto shapeVector = std::vector<int>(shape, shape + shapeOffset);
-    auto* tensor = new Tensor<float>(shapeVector, static_cast<Location>(location), InitType::Zero);
-    const size_t bytes = tensor->N * sizeof(float);
 
-    if (location == HOST) {
-        // C++ gets its own copy here
-        std::memcpy(tensor->get(), ptr, bytes);
-    } else if (const cudaError_t err = cudaMemcpy(tensor->get(), ptr, bytes,
-                                                  cudaMemcpyHostToDevice);
-               err != cudaSuccess) {
-        delete tensor;
-        return nullptr;
+    if (dataType == Float32) {
+        // Note I will come back here its doing zero init at first and then. I will have to think through about the tradeoff
+        auto* tensor = new Tensor<float>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        if (const bool copySuccess = CopyTensorData<float>(tensor, static_cast<const float*>(ptr), location); !copySuccess) {
+            delete tensor;
+            return nullptr;
+        }
+        return tensor;
+    }else if (dataType == Float64) {
+        auto* tensor = new Tensor<double>(shapeVector, static_cast<Location>(location), InitType::Zero);
+        if (const bool copySuccess = CopyTensorData<double>(tensor, static_cast<const double*>(ptr), location); !copySuccess) {
+            delete tensor;
+            return nullptr;
+        }
+        return tensor;
+    }else if (dataType == Int32) {
+        auto* tensor = new Tensor<int32_t>(shapeVector, static_cast<Location>(location), InitType::Zero);
+
+        if (!CopyTensorData<int32_t>(tensor, static_cast<const int32_t*>(ptr), location))
+        {
+            delete tensor;
+            return nullptr;
+        }
+        return tensor;
+    }else {
+        auto* tensor = new Tensor<int64_t>(shapeVector, static_cast<Location>(location), InitType::Zero);
+
+        if (!CopyTensorData<int64_t>(tensor, static_cast<const int64_t*>(ptr), location))
+        {
+            delete tensor;
+            return nullptr;
+        }
+        return tensor;
     }
 
-    return tensor;
+
+
+
+    return nullptr;
 }
 
 /**
