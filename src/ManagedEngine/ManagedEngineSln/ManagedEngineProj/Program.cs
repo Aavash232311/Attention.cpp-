@@ -17,7 +17,14 @@ public static class Program
         Console.WriteLine(tensor);
         Console.WriteLine(tensor1);
         Console.WriteLine(tensor2);
+        
+        Array arr = new float[,,]
+        {
+            { { 1, 2, 3 }, { 4, 5, 6 } },
+            { { 7, 8, 9 }, { 10, 11, 12 } }
+        };
 
-        var query = Tensor.Init(new int [2, 2, 3]);
+        var query = Tensor.Init(arr);
+
     }
 }

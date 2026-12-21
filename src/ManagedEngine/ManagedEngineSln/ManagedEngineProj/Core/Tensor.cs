@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
+using System.Runtime.InteropServices;
 
 namespace ManagedEngineProj.Core;
 
@@ -76,20 +77,27 @@ public partial class Tensor : IDisposable
             DataTypes = DataType.Float64;
         }
         Site = location;
-        // Now we want to pass this data and create the tensor in C++
         
+        // Now we want to pass this data and create the tensor in C++
+        var shape = new int[t.Rank];
+        for (var i = 0; i < t.Rank; ++i)
+        {
+            shape[i] = t.GetLength(i);
+        }
+        
+        unsafe
+        {
+            fixed (void* ptr = &MemoryMarshal.GetArrayDataReference(t))
+            { 
+                Handle = TensorNative.Tensor_Create_Float((IntPtr)ptr, shape, shape.Length, Site);
+                Console.WriteLine($"0x{(nuint)ptr:X}");
+            }
+        }
 
-        // unsafe
-        // {
-        //     fixed (float* ptr = t)
-        //     {
-        //         // ptr = pointer to first element
-        //         // length = total number of elements
-        //
-        //         Console.WriteLine((nint)ptr);
-        //         Console.WriteLine(length);
-        //     }
-        // }
+        Length = shape.Length;
+        ShapeVector = shape;
+        Format = "G9";
+        ElementSize = sizeof(float);
     }
 
     public static Tensor Init(Array tensor, Location location = Location.Host)
@@ -126,7 +134,7 @@ public partial class Tensor : IDisposable
     {
         if (Handle != IntPtr.Zero)
         {
-            TensorNative.Tensor_Free(Handle);
+            TensorNative.Tensor_Destroy(Handle, DataTypes);
             Handle = IntPtr.Zero;
         }
         

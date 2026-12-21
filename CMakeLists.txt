@@ -64,8 +64,9 @@ set(ENGINE_SOURCES
         src/backpropagation/debugger_release.cpp
 
         # Native bindings
-        src/forward/Buildings/linear_buildings.cpp
-        src/forward/Buildings/tensor_building.cpp
+        src/forward/Compute_apis/linear_buildings.cpp
+        src/forward/Compute_apis/tensor_building.cpp
+        src/forward/Compute_apis/api_helper.h
 )
 
 # Generate libengine.so

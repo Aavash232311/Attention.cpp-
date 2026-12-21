@@ -41,8 +41,14 @@ internal static class TensorNative
     internal static extern IntPtr Tensor_Create([In] int[] shape, int offset, Location location, InitType initType, DataType dataType, float stdDev, float center);
 
     [DllImport(Lib)]
+    internal static extern IntPtr Tensor_Create_Float(IntPtr ptr, [In] int[] shape, int shapeOffset, Location location);
+
+    [DllImport(Lib)]
     internal static extern IntPtr Tensor_Get(IntPtr handle, DataType dataType);
     
     [DllImport(Lib)]
     internal static extern void Tensor_Free(IntPtr ptr);
+
+    [DllImport(Lib)]
+    internal static extern void Tensor_Destroy(IntPtr handle, DataType dataType);
 }

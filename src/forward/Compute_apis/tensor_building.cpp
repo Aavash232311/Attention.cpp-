@@ -1,0 +1,149 @@
+//
+// Created by avash on 12/5/26.
+//
+
+#ifndef CHARACTER_TRANSFORMER_TENSOR_BUILDING_H
+#define CHARACTER_TRANSFORMER_TENSOR_BUILDING_H
+
+#include "../../include/tensor.hpp"
+#include "api_helper.h"
+#include <unordered_map>
+#include <cuda_runtime.h>
+#include "iostream"
+#include <cstdint>
+#include <cstring>
+
+namespace {
+    enum DataType
+    {
+        Int32,
+        Int64,
+        Float32,
+        Float64,
+    };
+};
+
+
+/**
+ * @class Tensor_Create
+ * @brief Creates a tensor based on different options like zero, ones, normal etc
+ *
+ * @param ptrShape: Shape vector of the tensor
+ * @param offset: The length of the shape
+ * @param location: Location (device/host)
+ * @param initType: Type of init that we want example zeroes, onces, normal etc.
+ * @param dataType: Tensor datatype
+ * @param stdDev: Standard deviation (if we want normal init)
+ * @param center: Centered around (if we want normal init)
+ * @param fill: Fill the values in
+ *
+ */
+extern "C" void* Tensor_Create(
+    const int* ptrShape, const int offset, int location, const InitType initType, const DataType dataType, const float stdDev, const float center, const int fill = 1)
+{
+    if (!ptrShape || offset <= 0 || (location != HOST && location != DEVICE))
+        return nullptr;
+
+    try {
+        if (dataType == Float64) {
+            return new Tensor<double>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
+        }else if (dataType == Int32) {
+            return new Tensor<int32_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
+        }else if (dataType == Int64) {
+            return new Tensor<int64_t>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
+        }else {
+            return new Tensor<float>(std::vector<int>(ptrShape, ptrShape + offset),static_cast<Location>(location),initType, stdDev, center, fill);
+        }
+
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+
+extern "C" void* Tensor_Get(void* handle, const int dataType) {
+    if (!handle)
+        return nullptr;
+
+    switch (dataType) {
+        case Float32:
+            return copy_tensor_to_host(static_cast<Tensor<float>*>(handle));
+        case Float64:
+            return copy_tensor_to_host(static_cast<Tensor<double>*>(handle));
+        case Int32:
+            return copy_tensor_to_host(static_cast<Tensor<int32_t>*>(handle));
+        case Int64:
+            return copy_tensor_to_host(static_cast<Tensor<int64_t>*>(handle));
+        default:
+            return nullptr;
+    }
+}
+
+
+extern "C" void* Tensor_Create_Float(const float* ptr, const int* shape, const int shapeOffset, int location) {
+    if (!ptr || !shape || shapeOffset <= 0 || (location != HOST && location != DEVICE))
+        return nullptr;
+
+    const auto shapeVector = std::vector<int>(shape, shape + shapeOffset);
+    auto* tensor = new Tensor<float>(shapeVector, static_cast<Location>(location), InitType::Zero);
+    const size_t bytes = tensor->N * sizeof(float);
+
+    if (location == HOST) {
+        // C++ gets its own copy here
+        std::memcpy(tensor->get(), ptr, bytes);
+    } else if (const cudaError_t err = cudaMemcpy(tensor->get(), ptr, bytes,
+                                                  cudaMemcpyHostToDevice);
+               err != cudaSuccess) {
+        delete tensor;
+        return nullptr;
+    }
+
+    return tensor;
+}
+
+/**
+ * @class Tensor_Destroy
+ *
+ * @brief Destroys the tensor objects
+ *
+ * @param  handle: Pointer to the created object
+ * @param dataType: what type of tensor was that.
+ *
+ */
+extern "C" void Tensor_Destroy(void* handle, const int dataType) {
+    if (!handle)
+        return;
+    // this invokes at when .NET calls its destructor.
+
+    switch (dataType) {
+        case Float32:
+            delete static_cast<Tensor<float>*>(handle);
+            break;
+        case Float64:
+            delete static_cast<Tensor<double>*>(handle);
+            break;
+        case Int32:
+            delete static_cast<Tensor<int32_t>*>(handle);
+            break;
+        case Int64:
+            delete static_cast<Tensor<int64_t>*>(handle);
+            break;
+        default:
+            break;
+    }
+}
+
+
+
+/**
+ * @class Tensor_Free
+ * @brief When we invoke the Get call this buffer that gives the tensor gets freed here upon the call of des in .NET
+ *
+ * @param  ptr: Handle
+ */
+extern "C" void Tensor_Free(void* ptr) {
+    free(ptr);
+}
+
+
+#endif //CHARACTER_TRANSFORMER_TENSOR_BUILDING_H
