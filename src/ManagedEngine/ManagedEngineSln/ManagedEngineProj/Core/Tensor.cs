@@ -16,7 +16,7 @@ public partial class Tensor : IDisposable
     private readonly Services _services = new Services();
     private string Format { get; set; }
     protected int ElementSize { get; set; }
-    public DataType DataTypes { get; set; }
+    public DataType DataTypes { get; protected set; }
     
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,

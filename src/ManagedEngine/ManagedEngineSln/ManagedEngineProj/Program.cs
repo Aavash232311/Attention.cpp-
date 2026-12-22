@@ -24,7 +24,6 @@ public static class Program
             { { 1, 2, 3, 2 }, { 4, 5, 6, 1 } },
             { { 7, 8, 9, 1 }, { 10, 11, 12, 5 } }
         }, location:Location.Device);
-        
 
     }
 }
