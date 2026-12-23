@@ -84,6 +84,7 @@ public partial class Tensor : IDisposable
         {
             shape[i] = t.GetLength(i);
         }
+
         
         unsafe
         {

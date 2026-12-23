@@ -58,53 +58,55 @@ public partial class Tensor
     {
         _services.UnfoldTensor(ShapeVector, GetTempBuffer(), Format, Site);
     }
+    
+    
 
 
     protected virtual Tensor FetchTensorRanges(params int[] indexes)
     {
-        // here in this range, we would only want to
-        // display the tensors of the selected range.
-        // for ex: we have larger shape:- [2, 2, 6, 3]
-        // I like to imagine this in this way
-        // 2x2x6 places with [3] element from left to right
-            
-        // when we way matrix[row, col] then matrix[row] gives tow
-        // matrix[col] gives columns.
-            
-        // let's split the problem into three different case
-        // C1: 1-D [...N]. only one possible [get N]
-        // C2: 2-D NxN. two possible [N, N] 
+        Array arr = GetTempBuffer();
+        int partial = 0;
         
+        /*
+         * (B, T, C)
+         *  idx =  b * (T * C) + t * C
+         */
 
-        if (ShapeVector.Rank == 1)
+        for (int i = 0; i < ShapeVector.Length; ++i)
         {
-            if (indexes.Length >= 2) throw new Exception($"Index out of range. For: [{string.Join(" ", indexes)}]");
-            
-            object? val = GetTempBuffer().GetValue(indexes[0]);
-            // we return a separate new object from that parent tensor 
-            
-            Array arr;
+            if (i > indexes.Length -1) break;
+            partial += indexes[i] * ShapeVector.Skip(i + 1).Aggregate(1, (x, y) => x * y);
 
-            if (val is int i)
-                arr = new int[] { i };
-            else if (val is long l)
-                arr = new long[] { l };
-            else if (val is float f)
-                arr = new float[] { f };
-            else if (val is double d)
-                arr = new double[] { d };
-            else
-                throw new NotSupportedException($"Unsupported datatype: {val.GetType()}");
-
-            var tensor = new Tensor(arr, location:Site);
-            return tensor;
-        }
-            
-        foreach (var index in indexes)
-        {
         }
 
-        return null;
+        int start = partial;
+        int offset = ShapeVector[^1] - 1;
+        // if this is the least dimension then no offset, we get the scaler value
+        if (indexes.Length == ShapeVector.Length)
+        {
+            offset = 0;
+        }
+        
+        int end  = partial + offset;
+        var newArrayElements = end - start  +1;
+        Array newFetchedArray = DataTypes switch
+        {
+            DataType.Float32 => new float[newArrayElements],
+            DataType.Float64 => new double[newArrayElements],
+            DataType.Int32 => new int[newArrayElements],
+            DataType.Int64 => new long[newArrayElements],
+            _ => throw new NotSupportedException()
+        };
+        try
+        {
+            Array.Copy(arr, start, newFetchedArray, 0, end - start + 1);
+        }
+        catch (Exception ex)
+        {
+            throw new Exception("Index out of bound");
+        }
+
+        return new Tensor(newFetchedArray, location:Site);
     }
 
 }

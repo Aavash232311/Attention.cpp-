@@ -130,9 +130,6 @@ extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeO
         return tensor;
     }
 
-
-
-
     return nullptr;
 }
 
