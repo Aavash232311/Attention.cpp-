@@ -53,7 +53,7 @@ public partial class Tensor : IDisposable
 
     private Tensor(Array t, Location location = Location.Host)
     {
-        Type type = t.GetType().GetElementType()!;
+        var type = t.GetType().GetElementType()!;
 
         Debug.Assert(
             type == typeof(int) ||
@@ -104,21 +104,60 @@ public partial class Tensor : IDisposable
     {
         return new Tensor(tensor, location);
     }
-
+    
+    
+    /// <summary>
+    /// Init tensor with Zeroes.
+    /// </summary>
+    ///
+    /// <param name="shape">Shape: example (B, T, C)</param>
+    /// <param name="location">Host/Device</param>
+    /// <param name="dataType">Datatype</param>
+    /// <returns>
+    /// new Tensor() object
+    /// </returns>
     public static Tensor Zeros(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
         => new Tensor(shape, location:location, dataType:dataType, initType:InitType.Zero);
     
+    /// <summary>
+    /// Init tensor with Ones.
+    /// </summary>
+    ///
+    /// <param name="shape">Shape: example (B, T, C)</param>
+    /// <param name="location">Host/Device</param>
+    /// <param name="dataType">Datatype</param>
+    /// <returns>
+    /// new Tensor() object
+    /// </returns>
     public static Tensor Ones(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32)
         => new Tensor(shape, location:location, dataType:dataType, initType:InitType.Ones);
-
-
+    
+    
+    /// <summary>
+    /// Init tensor with normal distribution.
+    /// </summary>
+    ///
+    /// <param name="shape">Shape: example (B, T, C)</param>
+    /// <param name="location">Host/Device</param>
+    /// <param name="dataType">Datatype</param>
+    /// <param name="stdDev">Std dev</param>
+    /// <param name="center">centered around</param>
+    /// <returns>
+    /// new Tensor() object
+    /// </returns>
     public static Tensor Normal(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
         float stdDev = 0.9f, float center = 0.0f)
     {
         return new Tensor(shape, location:location, dataType:dataType, initType:InitType.Normal, stdDev:stdDev, center:center);
     }
     
-    
+    /// <summary>
+    /// Similar to bracket overload in C++. This creates a copy of the tensor based on the index.
+    /// Each return has its own copy
+    /// </summary>
+    /// <returns>
+    /// new Tensor() object
+    /// </returns>
     public Tensor this[params int[] indexes]
     {
         get
@@ -143,6 +182,12 @@ public partial class Tensor : IDisposable
         
     }
     
+    /// <summary>
+    /// Overrides ToString to print the tensor in the terminal. 
+    /// </summary>
+    /// <returns>
+    /// This returns a string that Console.WriteLine() uses.
+    /// </returns>
     public override string ToString()
     {
         // we do not want anything on un-init pointers.
@@ -153,6 +198,12 @@ public partial class Tensor : IDisposable
         return string.Empty;
     }
     
+    /// <summary>
+    /// Shape of the tensor
+    /// </summary>
+    /// <returns>
+    /// string as a shape
+    /// </returns>
     public string Shape
     {
         get

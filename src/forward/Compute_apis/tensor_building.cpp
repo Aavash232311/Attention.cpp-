@@ -31,7 +31,7 @@ namespace {
  * @param ptrShape: Shape vector of the tensor
  * @param offset: The length of the shape
  * @param location: Location (device/host)
- * @param initType: Type of init that we want example zeroes, onces, normal etc.
+ * @param initType: Type of init that we want example zeroes, once's, normal etc.
  * @param dataType: Tensor datatype
  * @param stdDev: Standard deviation (if we want normal init)
  * @param center: Centered around (if we want normal init)

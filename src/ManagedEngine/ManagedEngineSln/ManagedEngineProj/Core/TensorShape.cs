@@ -54,18 +54,23 @@ public partial class Tensor
         
         return tempBuffer;
     }
+    
+    /// <summary>
+    /// This is utility that helps us to print tensor.
+    /// </summary>
     protected virtual void PrintTensorScreen()
     {
         _services.UnfoldTensor(ShapeVector, GetTempBuffer(), Format, Site);
     }
     
-    
-
-
+    /// <summary>
+    /// Bracket overload of fetching the tensor using ranges.
+    /// </summary>
+    /// <param name="indexes">Example: [1, 2, 3, ... N]</param>
     protected virtual Tensor FetchTensorRanges(params int[] indexes)
     {
-        Array arr = GetTempBuffer();
-        int partial = 0;
+        var arr = GetTempBuffer();
+        var partial = 0;
         
         /*
          * (B, T, C)
@@ -79,15 +84,15 @@ public partial class Tensor
 
         }
 
-        int start = partial;
-        int offset = ShapeVector[^1] - 1;
+        var start = partial;
+        var offset = ShapeVector[^1] - 1;
         // if this is the least dimension then no offset, we get the scaler value
         if (indexes.Length == ShapeVector.Length)
         {
             offset = 0;
         }
         
-        int end  = partial + offset;
+        var end  = partial + offset;
         var newArrayElements = end - start  +1;
         Array newFetchedArray = DataTypes switch
         {
