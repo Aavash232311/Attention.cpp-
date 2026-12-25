@@ -52,4 +52,7 @@ internal static class TensorNative
 
     [DllImport(Lib)]
     internal static extern void Tensor_Destroy(IntPtr handle, DataType dataType);
+    
+    [DllImport(Lib)]
+    internal static extern void Dynamic_Tensor_Addition(IntPtr handle1, IntPtr handle2,DataType dataType);
 }

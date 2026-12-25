@@ -66,6 +66,7 @@ set(ENGINE_SOURCES
         # Native bindings
         src/forward/Compute_apis/linear_buildings.cpp
         src/forward/Compute_apis/tensor_building.cpp
+        src/forward/Compute_apis/Controllers/tensor_operations.cu
         src/forward/Compute_apis/api_helper.h
 )
 

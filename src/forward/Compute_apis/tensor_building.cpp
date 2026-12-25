@@ -165,6 +165,44 @@ extern "C" void Tensor_Destroy(void* handle, const int dataType) {
     }
 }
 
+extern "C" void* Dynamic_Tensor_Addition(
+    const void* tensor1,
+    const void* tensor2,
+    const int dataType) {
+
+    if (!tensor1 || !tensor2)
+        return nullptr;
+
+    if (dataType == Float32) {
+
+        auto* t1 = static_cast<const Tensor<float>*>(tensor1);
+        auto* t2 = static_cast<const Tensor<float>*>(tensor2);
+
+        return TensorAdd(t1, t2);
+
+    }
+    // else if (dataType == Float64) {
+    //
+    //     auto* t1 = static_cast<const Tensor<double>*>(tensor1);
+    //     auto* t2 = static_cast<const Tensor<double>*>(tensor2);
+    //
+    //     return TensorAdd<double>(t1, t2);
+    // } else if (dataType == Int32) {
+    //
+    //     auto* t1 = static_cast<const Tensor<int32_t>*>(tensor1);
+    //     auto* t2 = static_cast<const Tensor<int32_t>*>(tensor2);
+    //
+    //     return TensorAdd<int32_t>(t1, t2);
+    // } else if (dataType == Int64) {
+    //
+    //     auto* t1 = static_cast<const Tensor<int64_t>*>(tensor1);
+    //     auto* t2 = static_cast<const Tensor<int64_t>*>(tensor2);
+    //
+    //     return TensorAdd<int64_t>(t1, t2);
+    // }
+    return nullptr;
+}
+
 
 
 /**

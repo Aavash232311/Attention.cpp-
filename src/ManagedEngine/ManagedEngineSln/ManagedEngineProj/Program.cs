@@ -15,5 +15,7 @@ public static class Program
         Console.WriteLine(tensor1 + "  " + tensor1.Shape);
         Console.WriteLine(tensor2 + " " + tensor2.Shape);
         Console.WriteLine(Tensor.IsBroadcastable(tensor1, tensor2));
+        
+        TensorNative.Dynamic_Tensor_Addition(tensor1.Handle, tensor2.Handle, DataType.Float32);
     }
 }

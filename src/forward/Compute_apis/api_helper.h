@@ -11,6 +11,9 @@
 #ifndef CHARACTER_TRANSFORMER_API_HELPER_H
 #define CHARACTER_TRANSFORMER_API_HELPER_H
 
+
+extern "C" void AddDynamicKernel(const float* a, const float* b, float* c, int N, int sizeB);
+
 template <typename T>
 static void* copy_tensor_to_host(Tensor<T>* tensor) {
     const size_t bytes = tensor->N * sizeof(T);
@@ -58,6 +61,36 @@ static bool CopyTensorData(
     }
 
     return true;
+}
+
+template <typename T>
+static T* TensorAdd(const Tensor<T>* tensor1, const Tensor<T>* tensor2)  {
+    T* res = nullptr;
+
+    // in kernel we are considering A is larger than B
+    // based on the largeness swap A and B for the kernel sum.
+    // I am so new to this kernel please forgive me.
+
+    T* a = nullptr;
+    T* b = nullptr;
+
+    const int N = std::max(tensor1->N, tensor2->N);
+    int sizeB;
+    cudaMalloc((void **)&res, N * sizeof(T));
+
+    if (tensor1->N > tensor2->N) {
+        a = tensor1->get();
+        b = tensor2->get();
+        sizeB = static_cast<int>(tensor2->N);
+    }else {
+        a = tensor2->get();
+        b = tensor1->get();
+        sizeB = static_cast<int>(tensor1->N);
+    }
+
+    AddDynamicKernel(a, b, res, N, sizeB);
+
+    return res;
 }
 
 #endif //CHARACTER_TRANSFORMER_API_HELPER_H

@@ -47,9 +47,6 @@ public:
     Tensor(const Tensor &) = delete;
     Tensor &operator=(const Tensor &) = delete;
 
-
-    T *get();
-
     // The owner must stay alive while its pointer is being used.
     explicit operator T *() &
     {
@@ -60,4 +57,6 @@ public:
 
     explicit operator T *() && = delete;
     ~Tensor();
+
+    T *get() const;
 };

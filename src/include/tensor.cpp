@@ -77,7 +77,7 @@ Tensor<T>::~Tensor()
 }
 
 template <typename T>
-T *Tensor<T>::get()
+T *Tensor<T>::get() const
 {
     return this->tensor;
 }

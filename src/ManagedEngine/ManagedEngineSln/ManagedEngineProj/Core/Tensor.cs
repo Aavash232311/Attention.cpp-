@@ -9,7 +9,7 @@ namespace ManagedEngineProj.Core;
 
 public partial class Tensor : IDisposable
 {
-    private IntPtr Handle { get; set; }
+    public IntPtr Handle { get; set; }
     protected int Length { get; set; }
     private int[] ShapeVector { get; set; }
     private Location Site { get; set; }
