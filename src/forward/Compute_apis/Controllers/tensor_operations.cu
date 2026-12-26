@@ -26,7 +26,7 @@ __global__ static void DynamicAddKernel(
 }
 
 extern "C" {
-    void AddDynamicKernel(
+    void AddDynamicKernelFloat(
         const float* a,
         const float* b,
         float* c,
@@ -37,6 +37,57 @@ extern "C" {
         const int blocks = (N + threads - 1) / threads;
 
         DynamicAddKernel<float><<<blocks, threads>>>(
+            a, b, c, N, sizeB
+        );
+
+        cudaDeviceSynchronize();
+    }
+
+    void AddDynamicKernelDouble(
+        const double* a,
+        const double* b,
+        double* c,
+        const int N,
+        const int sizeB
+    ) {
+        constexpr int threads = 256;
+        const int blocks = (N + threads - 1) / threads;
+
+        DynamicAddKernel<double><<<blocks, threads>>>(
+            a, b, c, N, sizeB
+        );
+
+        cudaDeviceSynchronize();
+    }
+
+    void AddDynamicKernelInt(
+        const int* a,
+        const int* b,
+        int* c,
+        const int N,
+        const int sizeB
+    ) {
+            constexpr int threads = 256;
+            const int blocks = (N + threads - 1) / threads;
+
+            DynamicAddKernel<int32_t><<<blocks, threads>>>(
+                a, b, c, N, sizeB
+            );
+
+            cudaDeviceSynchronize();
+        }
+
+    void AddDynamicKernelLong(
+        const int64_t* a,
+        const int64_t* b,
+        int64_t* c,
+        const int N,
+        const int sizeB
+    ) {
+        constexpr int threads = 256;
+        const int blocks = (N + threads - 1) / threads;
+
+        DynamicAddKernel<int64_t><<<blocks, threads>>>(
             a, b, c, N, sizeB
         );
 

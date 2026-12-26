@@ -1,3 +1,5 @@
+using ManagedEngineProj.Core;
+
 namespace ManagedEngineProj.Utils;
 using ManagedEngineProj.Interop;
 using System.Globalization;
@@ -61,7 +63,6 @@ partial class Services
     // for 4x5 matrix each cell has 6 elem for example
     // now the dimension of matrix is agg everything except last one
     // I am not sure but for each dimension torch adds one bracket there "[]"
-
     public void UnfoldTensor(int[] shape, Array elem, string format, Location loc)
     {
         Format = format;

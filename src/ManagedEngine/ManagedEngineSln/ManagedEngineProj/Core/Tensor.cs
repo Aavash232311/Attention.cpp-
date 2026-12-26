@@ -11,13 +11,45 @@ public partial class Tensor : IDisposable
 {
     public IntPtr Handle { get; set; }
     protected int Length { get; set; }
-    private int[] ShapeVector { get; set; }
+    public int[] ShapeVector { get; set; }
     private Location Site { get; set; }
     private readonly Services _services = new Services();
     private string Format { get; set; }
     protected int ElementSize { get; set; }
     public DataType DataTypes { get; protected set; }
-    
+
+
+    private Tensor(IntPtr handle, Location location, DataType dataType, int[] shape)
+    {
+        Handle = handle;
+        Site = location;
+        DataTypes = dataType;
+        Length = shape.Length;
+        ShapeVector = shape;
+        Site = location;
+        DataTypes = dataType;
+
+        var format = dataType switch
+        {
+            DataType.Float32 => "G9",
+            DataType.Float64 => "G17",
+            DataType.Int32 => "G",
+            DataType.Int64 => "G",
+            _ => throw new NotSupportedException()
+        };
+
+        var elementSize = dataType switch
+        {
+            DataType.Float32 => sizeof(float),
+            DataType.Float64 => sizeof(double),
+            DataType.Int32 => sizeof(int),
+            DataType.Int64 => sizeof(long),
+            _ => throw new NotSupportedException()
+        };
+
+        Format = format;
+        ElementSize = elementSize;
+    }
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
         InitType initType = InitType.Rand, float stdDev = 0.9f, float center = 0.0f)
@@ -213,6 +245,13 @@ public partial class Tensor : IDisposable
             Console.WriteLine($"], location={Site})");
             return string.Empty;
         }
+    }
+    
+    protected static int TensorSize(Tensor tensor)
+    {
+        var totalElements = tensor.ShapeVector.Aggregate(1, (a, b) => a * b);
+        
+        return totalElements;
     }
     
     ~Tensor()
