@@ -41,7 +41,9 @@ public static class LeakDiagnostic
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
+        
         Sample(csv, iterations, "after_gc");
+        Console.WriteLine($"released={TensorHandle.Released}");
     }
 
     private static Tensor NewOnes() =>

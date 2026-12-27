@@ -20,12 +20,8 @@ public static class Program
         var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
         var tensor2 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
         var tensor3 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
-
-        Console.WriteLine(tensor1 + tensor2 + tensor3);
         
         // Hang on one can be deleted by the des and one can be deleted by the reg 
-
         
-
     }
 }

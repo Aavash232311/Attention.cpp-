@@ -229,11 +229,6 @@ public partial class Tensor : IDisposable
         
     }
     
-    ~Tensor()
-    {
-        Dispose();
-    }
-    
     /// <summary>
     /// Overrides ToString to print the tensor in the terminal. 
     /// </summary>

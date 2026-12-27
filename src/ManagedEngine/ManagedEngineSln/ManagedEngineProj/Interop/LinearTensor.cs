@@ -51,9 +51,12 @@ internal sealed class TensorHandle : SafeHandleZeroOrMinusOneIsInvalid
         _dataType = dataType;
         SetHandle(ptr);
     }
+    
+    internal static int Released;   
 
     protected override bool ReleaseHandle()
     {
+        System.Threading.Interlocked.Increment(ref Released);
         TensorNative.Tensor_Destroy(handle, _dataType);
         return true;
     }

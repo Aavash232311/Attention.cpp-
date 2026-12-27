@@ -66,9 +66,13 @@ Tensor<T>::Tensor(const vector<int> &shape, const Location location, const InitT
 template <typename T>
 Tensor<T>::~Tensor()
 {
+    if (tensor == nullptr)
+        return;
+
     if (this->location == DEVICE)
     {
-        cudaFree(tensor);
+        const cudaError_t err = cudaFree(tensor);
+     //   fprintf(stderr, "cudaFree %p: %s\n", static_cast<void *>(tensor), cudaGetErrorString(err));
     }
     if (this->location == HOST)
     {

@@ -18,6 +18,7 @@ DOTNET_DIR = Path.home() / ".dotnet"
 os.environ["DOTNET_ROOT"] = str(DOTNET_DIR)
 os.environ["PATH"] = f"{DOTNET_DIR}{os.pathsep}{os.environ['PATH']}"
 MODES = ["none", "scope", "using"]
+COLORS = {"none": "tab:blue", "scope": "tab:orange", "using": "tab:green"}
 
 
 def main():
@@ -49,15 +50,23 @@ def main():
 
         loop = [r for r in rows if r["phase"] != "after_gc"]
         x = [int(r["iteration"]) for r in loop]
+        color = COLORS[mode]
         for ax, key in zip(axes, ["vram_mib", "rss_mib", "gc_count"]):
-            ax.plot(x, [float(r[key]) for r in loop], label=mode)
+            ax.plot(x, [float(r[key]) for r in loop], label=mode, color=color)
 
         base = int(rows[0]["vram_mib"])
         peak = max(int(r["vram_mib"]) for r in rows)
         msg = f"[{mode}] exit={code} baseline={base} MiB peak={peak} MiB"
         if rows[-1]["phase"] == "after_gc":
             end = int(rows[-1]["vram_mib"])
-            axes[0].scatter([x[-1]], [end], marker="x", s=80)
+            last_loop_vram = int(loop[-1]["vram_mib"])
+            axes[0].plot(
+                [x[-1], int(rows[-1]["iteration"])],
+                [last_loop_vram, end],
+                linestyle="--",
+                color=color,
+            )
+            axes[0].scatter([x[-1]], [end], marker="x", s=80, color=color)
             msg += f" after_gc={end} MiB (retained {end - base} MiB)"
         else:
             msg += " (stopped early, possibly out of memory)"
