@@ -199,7 +199,12 @@ public partial class Tensor : IDisposable
             return FetchTensorRanges(indexes);;
         }
     }
-
+    
+    /*
+     *  Now this is my way problem is complex I will make sure that I write it
+     *  This Registry is shared by tensor objects. We need to make sure we dispose this. 
+     */
+    private static readonly HashSet<Tensor> Registry = new();
 
     public void Dispose()
     {
@@ -208,10 +213,26 @@ public partial class Tensor : IDisposable
             TensorNative.Tensor_Destroy(Handle, DataTypes);
             Handle = IntPtr.Zero;
         }
-        
+        Registry.Remove(this);
         // not running this object's cleanup as disposer cleanup 
         GC.SuppressFinalize(this);
         
+    }
+    
+    private static void DisposeAll()
+    {
+        foreach (var tensor in Registry.ToArray())
+        {
+            tensor.Dispose();
+        }
+
+        Registry.Clear();
+    }
+    
+    
+    ~Tensor()
+    {
+        Dispose();
     }
     
     /// <summary>
@@ -252,10 +273,5 @@ public partial class Tensor : IDisposable
         var totalElements = tensor.ShapeVector.Aggregate(1, (a, b) => a * b);
         
         return totalElements;
-    }
-    
-    ~Tensor()
-    {
-        Dispose();
     }
 }

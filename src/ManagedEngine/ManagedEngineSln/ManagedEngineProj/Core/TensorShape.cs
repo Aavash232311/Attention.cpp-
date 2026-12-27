@@ -9,6 +9,14 @@ public partial class Tensor
     /// Our C# framework here manages tensor operations while leaving heavy part on C++ side.
     /// This fetches flat cont array based on the tensor specified datatypes on a temp buffer.
     /// </summary>
+    /// <remarks>
+    /// Tensor_Get is going to return the separate copy of the tensor
+    ///  in CPU side. And then that buffer needs to be freed. 
+    /// </remarks>
+    ///
+    /// <remarks>
+    /// THIS DOES NOT FREE'S THE TENSOR OBJECT ITSELF.
+    /// </remarks>
     protected virtual Array GetTempBuffer()
     {
         var totalElements = ShapeVector.Aggregate(1, (a, b) => a * b);

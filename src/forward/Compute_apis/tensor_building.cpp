@@ -68,6 +68,8 @@ extern "C" void* Tensor_Create(
  * @param handle: which pointer
  * @param dataType: which datatype
  *
+ * @warning Tensor_Get is going to return the separate copy of the tensor
+ * in CPU side. And then that buffer needs to be freed.
  */
 extern "C" void* Tensor_Get(void* handle, const int dataType) {
     if (!handle)
@@ -142,8 +144,9 @@ extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeO
  *
  */
 extern "C" void Tensor_Destroy(void* handle, const int dataType) {
-    if (!handle)
+    if (handle == nullptr)
         return;
+
     // this invokes at when .NET calls its destructor.
 
     switch (dataType) {

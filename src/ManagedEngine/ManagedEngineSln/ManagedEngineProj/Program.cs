@@ -6,18 +6,28 @@ using ManagedEngineProj.Core;
 namespace ManagedEngineProj;
 
 public static class Program
-{
+{                                 
     public static void Main()
     {
-        using var tensor1 = Tensor.Normal([2, 2, 2], stdDev:0.9f, center:0.0f, dataType:DataType.Float32, location:Location.Device);
-        using var tensor2 = Tensor.Normal([2, 2, 2], stdDev: 0.9f, center: 0.0f, dataType: DataType.Float32, location: Location.Device);
+        // Genuine system programming problem
+        /*
+         *  The garbage collection does not know the GPU/CPU memory pressure.
+         * It works well for managed heap memory pressure.
+         * Here we have overloads and fancy features.
+         * The system design question is how do we fix it.
+         */
         
-        Console.WriteLine(tensor1 + "  " + tensor1.Shape);
-        Console.WriteLine(tensor2 + " " + tensor2.Shape);
-        // Console.WriteLine(Tensor.IsBroadcastable(tensor1, tensor2));
+        using var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
+        using var tensor2 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
+        using var tensor3 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
         
-        // if the user forgets "using" then there is a memory leak, but we need to figure that out.
-        using var tensorAdd = Tensor.TensorAddition(tensor1, tensor2);
-        Console.WriteLine(tensorAdd);
+        using var tensor4 = tensor1 + tensor2;
+        
+        Console.WriteLine(tensor1 +  tensor2 + tensor3);
+        
+        // Hang on one can be deleted by the des and one can be deleted by the reg 
+
+        
+
     }
 }

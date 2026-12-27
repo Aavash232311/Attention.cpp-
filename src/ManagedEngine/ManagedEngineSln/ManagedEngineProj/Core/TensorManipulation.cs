@@ -26,7 +26,7 @@ partial class Tensor
         return true;
     }
 
-    public static Tensor TensorAddition(Tensor tensor1, Tensor tensor2)
+    private static Tensor TensorAddition(Tensor tensor1, Tensor tensor2)
     {
         if (tensor1.DataTypes != tensor2.DataTypes)
             throw new ArgumentException("Tensors must be of the same DataTypes");
@@ -40,22 +40,29 @@ partial class Tensor
         if (!(IsBroadcastable(tensor1, tensor2)))
             throw new ArgumentException("Tensors cannot be added.");
         
-        IntPtr resTensorHandle = TensorNative.Dynamic_Tensor_Addition(
+        var resTensorHandle = TensorNative.Dynamic_Tensor_Addition(
             tensor1.Handle,
             tensor2.Handle,
             tensor1.DataTypes
         );
         
-        int N1 = TensorSize(tensor1);
-        int N2 = TensorSize(tensor2);
+        var n1 = TensorSize(tensor1);
+        var n2 = TensorSize(tensor2);
         
-        if (N1 > N2)
+        if (n1 > n2)
         {
-            
             return new Tensor(resTensorHandle, tensor1.Site, tensor1.DataTypes, tensor1.ShapeVector);
         }
         
         return new Tensor(resTensorHandle, tensor2.Site, tensor2.DataTypes, tensor2.ShapeVector);
-       
     }
+    
+    public static Tensor operator +(Tensor a, Tensor b)
+    {
+        var result = TensorAddition(a, b);
+
+        Registry.Add(result);
+        return result;
+    }
+
 }
