@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using ManagedEngineProj.Core;
-
+using Microsoft.Win32.SafeHandles;
 namespace ManagedEngineProj.Interop;
 
 
@@ -32,6 +32,31 @@ public enum DataType
     Int64,
     Float32,
     Float64,
+}
+
+
+// safe handles for unmanaged cpu/gpu memory 
+// is ~Tensor() is not called then safe handle does the job
+/*
+ * ~SafeHandle() finalizer inside .NET
+ * If the ~Tensor() is not called then .NET finalizer inside the .NET calls this part. 
+ * Like a redundant autopilot system flight computers.
+ */
+internal sealed class TensorHandle : SafeHandleZeroOrMinusOneIsInvalid
+{
+    private readonly DataType _dataType;
+
+    public TensorHandle(IntPtr ptr, DataType dataType) : base(ownsHandle: true)
+    {
+        _dataType = dataType;
+        SetHandle(ptr);
+    }
+
+    protected override bool ReleaseHandle()
+    {
+        TensorNative.Tensor_Destroy(handle, _dataType);
+        return true;
+    }
 }
 
 internal static class TensorNative

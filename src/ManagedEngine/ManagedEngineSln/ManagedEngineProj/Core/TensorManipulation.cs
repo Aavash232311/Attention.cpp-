@@ -60,8 +60,6 @@ partial class Tensor
     public static Tensor operator +(Tensor a, Tensor b)
     {
         var result = TensorAddition(a, b);
-
-        Registry.Add(result);
         return result;
     }
 

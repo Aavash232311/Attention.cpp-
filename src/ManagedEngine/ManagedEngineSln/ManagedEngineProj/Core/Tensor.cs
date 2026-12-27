@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 
 namespace ManagedEngineProj.Core;
@@ -17,7 +18,7 @@ public partial class Tensor : IDisposable
     private string Format { get; set; }
     protected int ElementSize { get; set; }
     public DataType DataTypes { get; protected set; }
-
+    
 
     private Tensor(IntPtr handle, Location location, DataType dataType, int[] shape)
     {
@@ -49,6 +50,8 @@ public partial class Tensor : IDisposable
 
         Format = format;
         ElementSize = elementSize;
+        
+        _handle = new TensorHandle(Handle, DataTypes);
     }
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
@@ -80,6 +83,8 @@ public partial class Tensor : IDisposable
 
         Format = format;
         ElementSize = elementSize;
+        
+        _handle = new TensorHandle(Handle, DataTypes);
     
     }
 
@@ -130,6 +135,8 @@ public partial class Tensor : IDisposable
         ShapeVector = shape;
         Format = "G9";
         ElementSize = sizeof(float);
+        
+        _handle = new TensorHandle(Handle, DataTypes);
     }
 
     public static Tensor Init(Array tensor, Location location = Location.Host)
@@ -204,31 +211,21 @@ public partial class Tensor : IDisposable
      *  Now this is my way problem is complex I will make sure that I write it
      *  This Registry is shared by tensor objects. We need to make sure we dispose this. 
      */
-    private static readonly HashSet<Tensor> Registry = new();
+
+    private readonly TensorHandle _handle;
 
     public void Dispose()
     {
         if (Handle != IntPtr.Zero)
         {
-            TensorNative.Tensor_Destroy(Handle, DataTypes);
+            _handle.Dispose(); 
             Handle = IntPtr.Zero;
         }
-        Registry.Remove(this);
+
         // not running this object's cleanup as disposer cleanup 
         GC.SuppressFinalize(this);
         
     }
-    
-    private static void DisposeAll()
-    {
-        foreach (var tensor in Registry.ToArray())
-        {
-            tensor.Dispose();
-        }
-
-        Registry.Clear();
-    }
-    
     
     ~Tensor()
     {

@@ -210,7 +210,7 @@ extern "C" void* Dynamic_Tensor_Addition(
 /**
  * @class Tensor_Free
  * @brief When we invoke the Get call this buffer that gives the tensor gets freed here upon the call of des in .NET
- *
+ * @note Developer is obsessed
  * @param  ptr: Handle
  */
 extern "C" void Tensor_Free(void* ptr) {
