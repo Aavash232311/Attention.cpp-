@@ -7,7 +7,6 @@ using ManagedEngineProj.Core;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
 
-namespace ManagedEngineProj;
 
 // Not written by me. Automated test to help me inspect GPU data leak.
 

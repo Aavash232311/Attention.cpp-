@@ -167,6 +167,16 @@ extern "C" void Tensor_Destroy(void* handle, const int dataType) {
     }
 }
 
+/**
+ * @class Dynamic_Tensor_Addition
+ *
+ * @brief Adds tensors which can be broadcasted.
+ *
+ * @param  tensor1: Pointer to the created object
+ * @param  tensor2: Pointer to the created object
+ * @param dataType: what type of tensor was that.
+ *
+ */
 extern "C" void* Dynamic_Tensor_Addition(
     const void* tensor1,
     const void* tensor2,

@@ -62,5 +62,40 @@ partial class Tensor
         var result = TensorAddition(a, b);
         return result;
     }
+    
+    public static Tensor operator +(Tensor tensorA, object b)
+    {
+        var datatype = tensorA.DataTypes;
+        // based on the data type of tensor
+        // initialize the tensor and then perform the mathematical operation
+
+
+        if (datatype == DataType.Float32 && b is float floatB)
+        {
+            using var tensor = Tensor.Init(new float[] {floatB}, location:tensorA.Site);
+            var result = TensorAddition(tensor, tensorA);
+            return result;
+        }else if (datatype == DataType.Float64 && b is double doubleB)
+        {
+            using var tensor = Tensor.Init(new double[] {doubleB}, location:tensorA.Site);
+            var result = TensorAddition(tensor, tensorA);
+            return result;
+        }else if (datatype == DataType.Int32 && b is int intB)
+        {
+            using var tensor = Tensor.Init(new int[] { intB }, location:tensorA.Site);
+            var result = TensorAddition(tensor, tensorA);
+            return result;
+        }
+        else if (datatype == DataType.Int64 && b is long longB)
+        {
+            using var tensor = Tensor.Init(new long[] { longB }, location: tensorA.Site);
+            var result = TensorAddition(tensor, tensorA);
+            return result;
+        }
+        else
+        {
+            throw new Exception("Tensor operation must fall under same datatype");
+        }
+    }
 
 }
