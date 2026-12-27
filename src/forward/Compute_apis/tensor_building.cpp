@@ -22,6 +22,13 @@ enum DataType
     Float64,
 };
 
+enum OperationType {
+    Add,
+    Sub,
+    Mul,
+    Divide
+};
+
 
 /**
  * @class Tensor_Create
@@ -175,12 +182,25 @@ extern "C" void Tensor_Destroy(void* handle, const int dataType) {
  * @param  tensor1: Pointer to the created object
  * @param  tensor2: Pointer to the created object
  * @param dataType: what type of tensor was that.
+ * @param operationType: what kind of basic math operation do we want to perform.
  *
  */
 extern "C" void* Dynamic_Tensor_Addition(
     const void* tensor1,
     const void* tensor2,
-    const int dataType) {
+    const int dataType,
+    const OperationType operationType
+    ) {
+
+    const int operation = [&]() {
+        switch (operationType) {
+            case Add: return 1;
+            case Sub: return 2;
+            case Mul: return 3;
+            case Divide: return 4;
+            default: throw std::runtime_error("Unknown operation type");
+        }
+    }();
 
     if (!tensor1 || !tensor2)
         return nullptr;
@@ -189,7 +209,7 @@ extern "C" void* Dynamic_Tensor_Addition(
         auto* t1 = static_cast<const Tensor<float>*>(tensor1);
         auto* t2 = static_cast<const Tensor<float>*>(tensor2);
 
-        return TensorAdd(t1, t2);
+        return TensorAdd(t1, t2, operation);
 
     }
     else if (dataType == Float64) {
@@ -197,20 +217,20 @@ extern "C" void* Dynamic_Tensor_Addition(
         auto* t1 = static_cast<const Tensor<double>*>(tensor1);
         auto* t2 = static_cast<const Tensor<double>*>(tensor2);
 
-        return TensorAdd(t1, t2);
+        return TensorAdd(t1, t2, operation);
     }
     else if (dataType == Int32) {
         auto* t1 = static_cast<const Tensor<int32_t>*>(tensor1);
         auto* t2 = static_cast<const Tensor<int32_t>*>(tensor2);
 
-        return TensorAdd(t1, t2);
+        return TensorAdd(t1, t2, operation);
     }
     else if (dataType == Int64) {
 
         auto* t1 = static_cast<const Tensor<int64_t>*>(tensor1);
         auto* t2 = static_cast<const Tensor<int64_t>*>(tensor2);
 
-        return TensorAdd(t1, t2);
+        return TensorAdd(t1, t2, operation);
     }
     return nullptr;
 }

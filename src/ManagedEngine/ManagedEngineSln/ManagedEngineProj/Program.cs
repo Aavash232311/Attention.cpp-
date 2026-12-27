@@ -9,12 +9,7 @@ public static class Program
 {                                 
     public static void Main(String[] args)
     {
-        using var tensorScope = new TensorScope();
-        var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Int32);
-
-        var summedTensor = tensor1 + 20;
-        Console.WriteLine(summedTensor);
-        
-        
+        var t = Tensor.Init(new float[] { 2, 3, 4 }, location: Location.Device);
+        Console.WriteLine(t * 4.0f);
     }
 }

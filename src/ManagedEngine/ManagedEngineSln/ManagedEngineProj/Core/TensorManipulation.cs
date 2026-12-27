@@ -26,7 +26,7 @@ partial class Tensor
         return true;
     }
 
-    private static Tensor TensorAddition(Tensor tensor1, Tensor tensor2)
+    private static Tensor TensorOperation(Tensor tensor1, Tensor tensor2, OperationType operationType)
     {
         if (tensor1.DataTypes != tensor2.DataTypes)
             throw new ArgumentException("Tensors must be of the same DataTypes");
@@ -43,7 +43,8 @@ partial class Tensor
         var resTensorHandle = TensorNative.Dynamic_Tensor_Addition(
             tensor1.Handle,
             tensor2.Handle,
-            tensor1.DataTypes
+            tensor1.DataTypes,
+            operationType
         );
         
         var n1 = TensorSize(tensor1);
@@ -59,11 +60,18 @@ partial class Tensor
     
     public static Tensor operator +(Tensor a, Tensor b)
     {
-        var result = TensorAddition(a, b);
+        var result = TensorOperation(a, b, OperationType.Add);
         return result;
     }
     
-    public static Tensor operator +(Tensor tensorA, object b)
+    public static Tensor operator -(Tensor a, Tensor b)
+    {
+        var result = TensorOperation(a, b, OperationType.Sub);
+        return result;
+    }
+    
+    // overloaded operator tensor operations 
+    private static Tensor TensorMathOnOverload(Tensor tensorA, object b, OperationType operationType)
     {
         var datatype = tensorA.DataTypes;
         // based on the data type of tensor
@@ -73,29 +81,49 @@ partial class Tensor
         if (datatype == DataType.Float32 && b is float floatB)
         {
             using var tensor = Tensor.Init(new float[] {floatB}, location:tensorA.Site);
-            var result = TensorAddition(tensor, tensorA);
+            var result = TensorOperation(tensor, tensorA, operationType);
             return result;
         }else if (datatype == DataType.Float64 && b is double doubleB)
         {
             using var tensor = Tensor.Init(new double[] {doubleB}, location:tensorA.Site);
-            var result = TensorAddition(tensor, tensorA);
+            var result = TensorOperation(tensor, tensorA, operationType);
             return result;
         }else if (datatype == DataType.Int32 && b is int intB)
         {
             using var tensor = Tensor.Init(new int[] { intB }, location:tensorA.Site);
-            var result = TensorAddition(tensor, tensorA);
+            var result = TensorOperation(tensor, tensorA, operationType);
             return result;
         }
         else if (datatype == DataType.Int64 && b is long longB)
         {
             using var tensor = Tensor.Init(new long[] { longB }, location: tensorA.Site);
-            var result = TensorAddition(tensor, tensorA);
+            var result = TensorOperation(tensor, tensorA, operationType);
             return result;
         }
         else
         {
             throw new Exception("Tensor operation must fall under same datatype");
         }
+    }
+    
+    public static Tensor operator +(Tensor tensorA, object b)
+    {
+        return TensorMathOnOverload(tensorA, b, OperationType.Add);
+    }
+    
+    public static Tensor operator -(Tensor tensorA, object b)
+    {
+        return TensorMathOnOverload(tensorA, b, OperationType.Sub);
+    }
+    
+    public static Tensor operator *(Tensor tensorA, object b)
+    {
+        return TensorMathOnOverload(tensorA, b, OperationType.Mul);
+    }
+    
+    public static Tensor operator /(Tensor tensorA, object b)
+    {
+        return TensorMathOnOverload(tensorA, b, OperationType.Divide);
     }
 
 }

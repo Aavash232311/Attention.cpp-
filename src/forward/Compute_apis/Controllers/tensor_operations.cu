@@ -2,7 +2,7 @@
 #include <cuda_runtime.h>
 #include <curand_kernel.h>
 
-
+using namespace std;
 
 /*
  * I unfold this in this way.
@@ -16,13 +16,22 @@ __global__ static void DynamicAddKernel(
     const T* b,
     T* c,
     const int N,
-    const int sizeB
+    const int sizeB,
+    const int operations
 ) {
     const unsigned int idx = blockIdx.x * blockDim.x + threadIdx.x;
 
     if (idx >= N) return;
 
-    c[idx] = a[idx] + b[idx % sizeB];
+    if (operations == 1) {
+        c[idx] = a[idx] + b[idx % sizeB];
+    }else if (operations == 2) {
+        c[idx] = a[idx] - b[idx % sizeB];
+    }else if (operations == 3) {
+        c[idx] = a[idx] * b[idx % sizeB];
+    }else {
+        c[idx] = a[idx] / b[idx % sizeB];
+    }
 }
 
 extern "C" {
@@ -31,13 +40,14 @@ extern "C" {
         const float* b,
         float* c,
         const int N,
-        const int sizeB
+        const int sizeB,
+        const int operations
     ) {
         constexpr int threads = 256;
         const int blocks = (N + threads - 1) / threads;
 
         DynamicAddKernel<float><<<blocks, threads>>>(
-            a, b, c, N, sizeB
+            a, b, c, N, sizeB, operations
         );
 
         cudaDeviceSynchronize();
@@ -48,13 +58,14 @@ extern "C" {
         const double* b,
         double* c,
         const int N,
-        const int sizeB
+        const int sizeB,
+        const int operations
     ) {
         constexpr int threads = 256;
         const int blocks = (N + threads - 1) / threads;
 
         DynamicAddKernel<double><<<blocks, threads>>>(
-            a, b, c, N, sizeB
+            a, b, c, N, sizeB, operations
         );
 
         cudaDeviceSynchronize();
@@ -65,13 +76,14 @@ extern "C" {
         const int* b,
         int* c,
         const int N,
-        const int sizeB
+        const int sizeB,
+        const int operations
     ) {
             constexpr int threads = 256;
             const int blocks = (N + threads - 1) / threads;
 
             DynamicAddKernel<int32_t><<<blocks, threads>>>(
-                a, b, c, N, sizeB
+                a, b, c, N, sizeB, operations
             );
 
             cudaDeviceSynchronize();
@@ -82,13 +94,14 @@ extern "C" {
         const int64_t* b,
         int64_t* c,
         const int N,
-        const int sizeB
+        const int sizeB,
+        const int operations
     ) {
         constexpr int threads = 256;
         const int blocks = (N + threads - 1) / threads;
 
         DynamicAddKernel<int64_t><<<blocks, threads>>>(
-            a, b, c, N, sizeB
+            a, b, c, N, sizeB, operations
         );
 
         cudaDeviceSynchronize();

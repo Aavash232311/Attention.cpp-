@@ -34,6 +34,13 @@ public enum DataType
     Float64,
 }
 
+public enum OperationType {
+    Add,
+    Sub,
+    Mul,
+    Divide
+};
+
 
 // safe handles for unmanaged cpu/gpu memory 
 // is ~Tensor() is not called then safe handle does the job
@@ -82,5 +89,5 @@ internal static class TensorNative
     internal static extern void Tensor_Destroy(IntPtr handle, DataType dataType);
     
     [DllImport(Lib)]
-    internal static extern IntPtr Dynamic_Tensor_Addition(IntPtr handle1, IntPtr handle2,DataType dataType);
+    internal static extern IntPtr Dynamic_Tensor_Addition(IntPtr handle1, IntPtr handle2,DataType dataType, OperationType operationType);
 }

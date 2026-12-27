@@ -14,10 +14,10 @@
 #include <type_traits>
 
 
-extern "C" void AddDynamicKernelFloat(const float* a, const float* b, float* c, int N, int sizeB);
-extern "C" void AddDynamicKernelDouble(const double* a, const double* b, double* c, int N, int sizeB);
-extern "C" void AddDynamicKernelInt(const int* a, const int* b, int* c, int N, int sizeB);
-extern "C" void AddDynamicKernelLong(const int64_t* a, const int64_t* b, int64_t* c, int N, int sizeB);
+extern "C" void AddDynamicKernelFloat(const float* a, const float* b, float* c, int N, int sizeB, int operations);
+extern "C" void AddDynamicKernelDouble(const double* a, const double* b, double* c, int N, int sizeB, int operations);
+extern "C" void AddDynamicKernelInt(const int* a, const int* b, int* c, int N, int sizeB, int operations);
+extern "C" void AddDynamicKernelLong(const int64_t* a, const int64_t* b, int64_t* c, int N, int sizeB, int operations);
 
 template <typename T>
 static void* copy_tensor_to_host(Tensor<T>* tensor) {
@@ -69,7 +69,8 @@ static bool CopyTensorData(
 }
 
 template <typename T>
-static Tensor<T>* TensorAdd(const Tensor<T>* tensor1, const Tensor<T>* tensor2)  {
+static Tensor<T>* TensorAdd(const Tensor<T>* tensor1, const Tensor<T>* tensor2, int operationType)  {
+
     const Tensor<T>* larger = tensor1->N >= tensor2->N ? tensor1 : tensor2;
     auto* result = new Tensor<T>(larger->shape, larger->location, InitType::Raw);
 
@@ -94,13 +95,13 @@ static Tensor<T>* TensorAdd(const Tensor<T>* tensor1, const Tensor<T>* tensor2) 
     }
 
     if constexpr (std::is_same_v<T, float>) {
-        AddDynamicKernelFloat(a, b, result->get(), N, sizeB);
+        AddDynamicKernelFloat(a, b, result->get(), N, sizeB, operationType);
     } else if constexpr (std::is_same_v<T, double>) {
-        AddDynamicKernelDouble(a, b, result->get(), N, sizeB);
+        AddDynamicKernelDouble(a, b, result->get(), N, sizeB, operationType);
     } else if constexpr (std::is_same_v<T, int32_t>) {
-        AddDynamicKernelInt(a, b, result->get(), N, sizeB);
+        AddDynamicKernelInt(a, b, result->get(), N, sizeB, operationType);
     } else if constexpr (std::is_same_v<T, int64_t>) {
-        AddDynamicKernelLong(a, b, result->get(), N, sizeB);
+        AddDynamicKernelLong(a, b, result->get(), N, sizeB, operationType);
     }
 
     return result;
