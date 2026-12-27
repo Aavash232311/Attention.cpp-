@@ -16,7 +16,7 @@ public static class Program
          * Here we have overloads and fancy features.
          * The system design question is how do we fix it.
          */
-        
+        using var tensorScope = new TensorScope();
         using var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
         using var tensor2 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
         using var tensor3 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);

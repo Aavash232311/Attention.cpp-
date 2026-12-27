@@ -52,6 +52,7 @@ public partial class Tensor : IDisposable
         ElementSize = elementSize;
         
         _handle = new TensorHandle(Handle, DataTypes);
+        TensorScope.List?.Add(this); 
     }
 
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
@@ -85,7 +86,7 @@ public partial class Tensor : IDisposable
         ElementSize = elementSize;
         
         _handle = new TensorHandle(Handle, DataTypes);
-    
+        TensorScope.List?.Add(this); 
     }
 
     private Tensor(Array t, Location location = Location.Host)
@@ -137,6 +138,7 @@ public partial class Tensor : IDisposable
         ElementSize = sizeof(float);
         
         _handle = new TensorHandle(Handle, DataTypes);
+        TensorScope.List?.Add(this); 
     }
 
     public static Tensor Init(Array tensor, Location location = Location.Host)
