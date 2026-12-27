@@ -7,7 +7,7 @@ namespace ManagedEngineProj;
 
 public static class Program
 {                                 
-    public static void Main()
+    public static void Main(String[] args)
     {
         // Genuine system programming problem
         /*
@@ -17,13 +17,11 @@ public static class Program
          * The system design question is how do we fix it.
          */
         using var tensorScope = new TensorScope();
-        using var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
-        using var tensor2 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
-        using var tensor3 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
-        
-        using var tensor4 = tensor1 + tensor2;
-        
-        Console.WriteLine(tensor1 +  tensor2 + tensor3);
+        var tensor1 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
+        var tensor2 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
+        var tensor3 = Tensor.Ones([2, 2, 2], location: Location.Device, dataType: DataType.Float32);
+
+        Console.WriteLine(tensor1 + tensor2 + tensor3);
         
         // Hang on one can be deleted by the des and one can be deleted by the reg 
 

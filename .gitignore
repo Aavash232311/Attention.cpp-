@@ -48,3 +48,8 @@ __pycache__/
 
 # .NET build intermediates
 /src/ManagedEngine/**/obj/
+
+
+# Diagnostic outputs
+/diagnostic/*.csv
+/diagnostic/*.png
