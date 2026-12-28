@@ -5,6 +5,15 @@ namespace ManagedEngineProj.Core;
 
 partial class Tensor
 {
+    /// <summary>
+    /// IsBroadcastable() checks if two tensors can be added
+    /// </summary>
+    ///
+    ///<param name="tensor1">Tensor1</param>
+    /// <param name="tensor2">Tensor2</param>
+    /// <returns>
+    /// boolean 
+    /// </returns>
     public static bool IsBroadcastable(Tensor tensor1, Tensor tensor2)
     {
         var shape1 = tensor1.ShapeVector;

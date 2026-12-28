@@ -14,20 +14,23 @@
 #include <cstring>
 
 
-enum DataType
-{
-    Int32,
-    Int64,
-    Float32,
-    Float64,
-};
+namespace {
+    enum DataType
+    {
+        Int32,
+        Int64,
+        Float32,
+        Float64,
+    };
 
-enum OperationType {
-    Add,
-    Sub,
-    Mul,
-    Divide
-};
+    enum OperationType {
+        Add,
+        Sub,
+        Mul,
+        Divide
+    };
+}
+
 
 
 /**

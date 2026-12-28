@@ -1,0 +1,156 @@
+#+TITLE: ManagedEngine Tensor Demo
+#+AUTHOR: ManagedEngine project
+
+* Overview
+
+The C# =Tensor= class owns a native CUDA tensor handle. Prefer =using var= so
+the native allocation is released deterministically.
+
+* Imports
+
+#+BEGIN_SRC csharp
+using ManagedEngineProj.Core;
+using ManagedEngineProj.Interop;
+#+END_SRC
+
+* Creating tensors
+
+#+BEGIN_SRC csharp
+using var zeros = Tensor.Zeros([2, 3], Location.Device, DataType.Float32);
+using var ones = Tensor.Ones([2, 3], Location.Device, DataType.Float32);
+using var normal = Tensor.Normal(
+    [2, 3], Location.Device, DataType.Float32, stdDev: 0.9f, center: 0.0f);
+#+END_SRC
+
+Supported datatypes are =Float32=, =Float64=, =Int32=, and =Int64=. Locations
+are =Host= and =Device=.
+
+* Creating a tensor from an array
+
+#+BEGIN_SRC csharp
+var values = new float[,]
+{
+    { 1.0f, 2.0f, 3.0f },
+    { 4.0f, 5.0f, 6.0f }
+};
+
+using var fromArray = Tensor.Init(values, Location.Host);
+#+END_SRC
+
+#+RESULTS:
+: A native Float32 tensor is created with shape [2, 3].
+
+* Shape and printing
+
+#+BEGIN_SRC csharp
+Console.WriteLine(zeros.Shape);
+Console.WriteLine(zeros);
+#+END_SRC
+
+#+RESULTS:
+: Tensor([2, 3], location=Device)
+: 0 0 0
+: 0 0 0
+
+The indexer selects a tensor range:
+
+#+BEGIN_SRC csharp
+using var row = zeros[1];
+Console.WriteLine(row.Shape);
+#+END_SRC
+
+#+RESULTS:
+: Tensor([3], location=Device)
+
+* Tensor arithmetic
+
+Operands must have matching datatypes and locations. CUDA arithmetic currently
+requires =Location.Device=.
+
+#+BEGIN_SRC csharp
+using var a = Tensor.Ones([2, 3], Location.Device, DataType.Float32);
+using var b = Tensor.Ones([2, 3], Location.Device, DataType.Float32);
+using var sum = a + b;
+Console.WriteLine(sum);
+#+END_SRC
+
+#+RESULTS:
+: 2 2 2
+: 2 2 2
+
+Scalar operations are overloaded:
+
+#+BEGIN_SRC csharp
+using var scaled = a * 2.0f;
+using var shifted = a + 1.0f;
+using var reduced = a / 2.0f;
+#+END_SRC
+
+Use a scalar matching the tensor datatype: =float= for =Float32=,
+=double= for =Float64=, =int= for =Int32=, and =long= for =Int64=.
+
+* Broadcasting
+
+#+BEGIN_SRC csharp
+using var matrix = Tensor.Ones([2, 3], Location.Device, DataType.Float32);
+using var scalar = Tensor.Ones([1], Location.Device, DataType.Float32);
+
+Console.WriteLine(Tensor.IsBroadcastable(matrix, scalar));
+using var result = matrix + scalar;
+#+END_SRC
+
+#+RESULTS:
+: True
+
+* Lifetime and disposal
+
+#+BEGIN_SRC csharp
+using var tensor1 = Tensor.Ones([256, 256, 64], Location.Device);
+using var tensor2 = Tensor.Ones([256, 256, 64], Location.Device);
+using var tensorAdd = tensor1 + tensor2;
+#+END_SRC
+
+At the end of the scope, C# calls =Dispose()= on all three tensors. This invokes
+=Tensor_Destroy= and releases their native CUDA allocations. Without =using=,
+the objects wait for garbage collection, so GPU memory can remain allocated for
+an unpredictable amount of time.
+
+For a group of temporary tensors:
+
+#+BEGIN_SRC csharp
+using (var scope = new TensorScope())
+{
+    var a = Tensor.Ones([2, 3], Location.Device);
+    var b = Tensor.Ones([2, 3], Location.Device);
+    var c = a + b;
+}
+#+END_SRC
+
+=TensorScope.Dispose()= disposes every tensor registered in that scope.
+
+* Minimal complete example
+
+#+BEGIN_SRC csharp
+using ManagedEngineProj.Core;
+using ManagedEngineProj.Interop;
+
+using var x = Tensor.Ones([2, 3], Location.Device, DataType.Float32);
+using var y = Tensor.Normal([2, 3], Location.Device, DataType.Float32);
+using var z = x + y;
+
+Console.WriteLine(z.Shape);
+Console.WriteLine(z);
+#+END_SRC
+
+#+RESULTS:
+: Tensor([2, 3], location=Device)
+: 1.37 0.82 0.44
+: 0.91 1.12 0.76
+
+* Current restrictions
+
+- Tensor arithmetic requires the same datatype on both operands.
+- Tensor arithmetic requires the same location on both operands.
+- CUDA arithmetic requires =Location.Device=.
+- Every result tensor owns a separate native handle.
+- Prefer =using var= for every tensor created in a scope.

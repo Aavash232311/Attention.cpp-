@@ -9,7 +9,13 @@ public static class Program
 {                                 
     public static void Main(String[] args)
     {
-        var t = Tensor.Init(new float[] { 2, 3, 4 }, location: Location.Device);
-        Console.WriteLine(t * 4.0f);
+        using var tensorScope = new TensorScope();
+
+        using var tensor1 = Tensor.Ones([1, 2, 3], location: Location.Device);
+        using var tensor2 = Tensor.Ones([1, 2, 3], location: Location.Device);
+        using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
+        
+        Console.WriteLine(tensor1 + tensor2 + tensor3);
+
     }
 }
