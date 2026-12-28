@@ -67,17 +67,10 @@ partial class Tensor
         return new Tensor(resTensorHandle, tensor2.Site, tensor2.DataTypes, tensor2.ShapeVector);
     }
     
-    public static Tensor operator +(Tensor a, Tensor b)
-    {
-        var result = TensorOperation(a, b, OperationType.Add);
-        return result;
-    }
-    
-    public static Tensor operator -(Tensor a, Tensor b)
-    {
-        var result = TensorOperation(a, b, OperationType.Sub);
-        return result;
-    }
+    public static Tensor operator +(Tensor a, Tensor b) => TensorOperation(a, b, OperationType.Add);
+    public static Tensor operator -(Tensor a, Tensor b) => TensorOperation(a, b, OperationType.Sub);
+    public static Tensor operator *(Tensor a, Tensor b) => TensorOperation(a, b, OperationType.Mul);
+    public static Tensor operator /(Tensor a, Tensor b) => TensorOperation(a, b, OperationType.Divide);
     
     // overloaded operator tensor operations 
     private static Tensor TensorMathOnOverload(Tensor tensorA, object b, OperationType operationType)
@@ -115,24 +108,9 @@ partial class Tensor
         }
     }
     
-    public static Tensor operator +(Tensor tensorA, object b)
-    {
-        return TensorMathOnOverload(tensorA, b, OperationType.Add);
-    }
-    
-    public static Tensor operator -(Tensor tensorA, object b)
-    {
-        return TensorMathOnOverload(tensorA, b, OperationType.Sub);
-    }
-    
-    public static Tensor operator *(Tensor tensorA, object b)
-    {
-        return TensorMathOnOverload(tensorA, b, OperationType.Mul);
-    }
-    
-    public static Tensor operator /(Tensor tensorA, object b)
-    {
-        return TensorMathOnOverload(tensorA, b, OperationType.Divide);
-    }
+    public static Tensor operator +(Tensor tensorA, object b) => TensorMathOnOverload(tensorA, b, OperationType.Add);
+    public static Tensor operator -(Tensor tensorA, object b) => TensorMathOnOverload(tensorA, b, OperationType.Sub);
+    public static Tensor operator *(Tensor tensorA, object b) => TensorMathOnOverload(tensorA, b, OperationType.Mul);
+    public static Tensor operator /(Tensor tensorA, object b) => TensorMathOnOverload(tensorA, b, OperationType.Divide);
 
 }

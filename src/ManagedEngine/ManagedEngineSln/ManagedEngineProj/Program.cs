@@ -15,7 +15,6 @@ public static class Program
         using var tensor2 = Tensor.Ones([1, 2, 3], location: Location.Device);
         using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
         
-        Console.WriteLine(tensor1 + tensor2 + tensor3);
-
+        Console.WriteLine(tensor1 + tensor2 * tensor3);
     }
 }
