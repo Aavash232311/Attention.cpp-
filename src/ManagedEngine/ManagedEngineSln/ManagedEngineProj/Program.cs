@@ -17,8 +17,7 @@ public static class Program
         using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
 
         using var linear = LinearModule.Linear(2, 2);
-        
-        Console.WriteLine(tensor1);
-        Console.WriteLine(linear);
+        linear.Weight();
+        linear.Bias();
     }
 }

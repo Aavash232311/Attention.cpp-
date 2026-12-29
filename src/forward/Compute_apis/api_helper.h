@@ -13,11 +13,29 @@
 #include <cstring>
 #include <type_traits>
 
+#include "Controlled_apis/foward/linear_api.h"
+
 
 extern "C" void AddDynamicKernelFloat(const float* a, const float* b, float* c, int N, int sizeB, int operations);
 extern "C" void AddDynamicKernelDouble(const double* a, const double* b, double* c, int N, int sizeB, int operations);
 extern "C" void AddDynamicKernelInt(const int* a, const int* b, int* c, int N, int sizeB, int operations);
 extern "C" void AddDynamicKernelLong(const int64_t* a, const int64_t* b, int64_t* c, int N, int sizeB, int operations);
+
+extern "C" void* Tensor_Get(void* handle, int dataType);
+
+
+template <typename T>
+static void *GetParameterWeightBiasLinear(
+    LinearAPI<T> *linearAPI,
+    const string &pType
+) {
+    if (pType == "weight") {
+        return linearAPI->getWeight().get();
+    }else if (pType == "bias") {
+        return linearAPI->getBias().get();
+    }
+    throw std::runtime_error("Invalid parameter name");
+}
 
 template <typename T>
 static void* copy_tensor_to_host(Tensor<T>* tensor) {

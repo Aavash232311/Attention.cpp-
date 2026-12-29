@@ -1,8 +1,9 @@
 using ManagedEngineProj.Core;
-namespace ManagedEngineProj.Utils;
 using ManagedEngineProj.Interop;
 using System.Globalization;
+using System.Runtime.InteropServices;
 
+namespace ManagedEngineProj.Utils;
 
 partial class Services
 {
@@ -26,8 +27,8 @@ partial class Services
         {
             // iterate over that position, and then we will do one thing is calculated the index in that cont mem loc
             // (B, T, C) = b * (T*C) + T*(c) + c
-            int idx = 0;
-            for (int i = 0; i < position.Length; ++i)
+            var idx = 0;
+            for (var i = 0; i < position.Length; ++i)
             {
                 var partial = position[i] * shape.Skip(i + 1).Aggregate(1, (x, y) => x * y);
                 idx += partial;
@@ -72,5 +73,63 @@ partial class Services
         Console.Write($"tensor([ ");
         ShapeDepth(shape, positionCounter, elem, 0);
         Console.Write($"] location={loc})");
+    }
+    
+    /// <summary>
+    /// Our C# framework here manages tensor operations while leaving heavy part on C++ side.
+    /// This fetches flat cont array based on the tensor specified datatypes on a temp buffer.
+    /// </summary>
+    /// <remarks>
+    /// Tensor_Get is going to return the separate copy of the tensor
+    ///  in CPU side. And then that buffer needs to be freed. 
+    /// </remarks>
+    ///
+    /// <remarks>
+    /// THIS DOES NOT FREE'S THE TENSOR OBJECT ITSELF.
+    /// </remarks>
+    public Array GetTempBuffer(IntPtr handle, int[] shapeVector, DataType dataTypes)
+    {
+        var totalElements = shapeVector.Aggregate(1, (a, b) => a * b);
+
+        Array tempBuffer = dataTypes switch
+        {
+            DataType.Float32 => new float[totalElements],
+            DataType.Float64 => new double[totalElements],
+            DataType.Int32 => new int[totalElements],
+            DataType.Int64 => new long[totalElements],
+            _ => throw new NotSupportedException()
+        };
+
+        var data = TensorNative.Tensor_Get(handle, dataTypes);
+        if (data == IntPtr.Zero)
+            throw new InvalidOperationException($"Native tensor copy failed for {dataTypes}.");
+
+        try
+        {
+            switch (dataTypes)
+            {
+                case DataType.Float32:
+                    Marshal.Copy(data, (float[])tempBuffer, 0, totalElements);
+                    break;
+
+                case DataType.Float64:
+                    Marshal.Copy(data, (double[])tempBuffer, 0, totalElements);
+                    break;
+
+                case DataType.Int32:
+                    Marshal.Copy(data, (int[])tempBuffer, 0, totalElements);
+                    break;
+
+                case DataType.Int64:
+                    Marshal.Copy(data, (long[])tempBuffer, 0, totalElements);
+                    break;
+            }
+        }
+        finally
+        {
+            TensorNative.Tensor_Free(data);
+        }
+        
+        return tempBuffer;
     }
 }

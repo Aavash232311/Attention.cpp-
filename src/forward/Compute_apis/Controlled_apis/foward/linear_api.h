@@ -21,5 +21,8 @@ class LinearAPI {
 
 public:
     LinearAPI(int feature_in, int feature_out);
+
+    unique_ptr<Tensor<T>>& getWeight();
+    unique_ptr<Tensor<T>>& getBias();
 };
 #endif //CHARACTER_TRANSFORMER_LINEAR_API_H

@@ -4,8 +4,10 @@
 
 #ifndef CHARACTER_TRANSFORMER_LINEAR_BUILDINGS_HPP
 #define CHARACTER_TRANSFORMER_LINEAR_BUILDINGS_HPP
+#include "api_helper.h"
 #include "../linear.hpp"
 #include "Controlled_apis/foward/linear_api.h"
+
 
 namespace {
     enum DataType
@@ -14,6 +16,11 @@ namespace {
         Int64,
         Float32,
         Float64,
+    };
+
+    enum GetTensorType {
+        WEIGHT,
+        BIAS
     };
 }
 
@@ -27,6 +34,33 @@ extern "C" void* Create_Linear(const int fan_in, const int fan_out, const DataTy
     }else {
         return new LinearAPI<double>(fan_in, fan_out);
     }
+}
+
+extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_type, const DataType data_type) {
+    if (!(handle)) {
+        return nullptr;
+    }
+
+    const string pType = [&]() {
+        switch (get_tensor_type) {
+            case WEIGHT: return "weight";
+            case BIAS: return "bias";
+            default: throw std::runtime_error("Unknown operation type");
+        }
+    }();
+
+    if (data_type == Int32) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
+    }else if (data_type == Int64) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
+    }else if (data_type == Float32) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
+    }else if (data_type == Float64) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
+    }else {
+        throw runtime_error("Unknown data type :(");
+    }
+
 }
 
 extern "C" void Free_Linear(void* handle, const DataType dataType) {

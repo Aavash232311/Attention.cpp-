@@ -26,6 +26,18 @@ LinearAPI<T>::LinearAPI(const int feature_in, const int feature_out): feature_in
 }
 
 
+template<typename T>
+unique_ptr<Tensor<T>> &LinearAPI<T>::getBias() {
+    return this->device_bias;
+}
+
+template<typename T>
+unique_ptr<Tensor<T>> &LinearAPI<T>::getWeight() {
+    return this->device_weight;
+}
+
+
+
 
 template class LinearAPI<float>;
 template class LinearAPI<double>;

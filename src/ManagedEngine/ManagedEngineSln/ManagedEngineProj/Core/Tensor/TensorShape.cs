@@ -5,70 +5,14 @@ namespace ManagedEngineProj.Core.Tensor;
 
 public partial class Tensor
 {
-    /// <summary>
-    /// Our C# framework here manages tensor operations while leaving heavy part on C++ side.
-    /// This fetches flat cont array based on the tensor specified datatypes on a temp buffer.
-    /// </summary>
-    /// <remarks>
-    /// Tensor_Get is going to return the separate copy of the tensor
-    ///  in CPU side. And then that buffer needs to be freed. 
-    /// </remarks>
-    ///
-    /// <remarks>
-    /// THIS DOES NOT FREE'S THE TENSOR OBJECT ITSELF.
-    /// </remarks>
-    protected virtual Array GetTempBuffer()
-    {
-        var totalElements = ShapeVector.Aggregate(1, (a, b) => a * b);
-
-        Array tempBuffer = DataTypes switch
-        {
-            DataType.Float32 => new float[totalElements],
-            DataType.Float64 => new double[totalElements],
-            DataType.Int32 => new int[totalElements],
-            DataType.Int64 => new long[totalElements],
-            _ => throw new NotSupportedException()
-        };
-
-        var data = TensorNative.Tensor_Get(Handle, DataTypes);
-        if (data == IntPtr.Zero)
-            throw new InvalidOperationException($"Native tensor copy failed for {DataTypes}.");
-
-        try
-        {
-            switch (DataTypes)
-            {
-                case DataType.Float32:
-                    Marshal.Copy(data, (float[])tempBuffer, 0, totalElements);
-                    break;
-
-                case DataType.Float64:
-                    Marshal.Copy(data, (double[])tempBuffer, 0, totalElements);
-                    break;
-
-                case DataType.Int32:
-                    Marshal.Copy(data, (int[])tempBuffer, 0, totalElements);
-                    break;
-
-                case DataType.Int64:
-                    Marshal.Copy(data, (long[])tempBuffer, 0, totalElements);
-                    break;
-            }
-        }
-        finally
-        {
-            TensorNative.Tensor_Free(data);
-        }
-        
-        return tempBuffer;
-    }
     
     /// <summary>
     /// This is utility that helps us to print tensor.
     /// </summary>
     protected virtual void PrintTensorScreen()
     {
-        _services.UnfoldTensor(ShapeVector, GetTempBuffer(), Format, Site);
+        var buffer = _services.GetTempBuffer(Handle, ShapeVector, DataTypes);
+        _services.UnfoldTensor(ShapeVector,  buffer, Format, Site);
     }
     
     /// <summary>
@@ -77,7 +21,7 @@ public partial class Tensor
     /// <param name="indexes">Example: [1, 2, 3, ... N]</param>
     protected virtual Tensor FetchTensorRanges(params int[] indexes)
     {
-        var arr = GetTempBuffer();
+        var arr = _services.GetTempBuffer(Handle, ShapeVector, DataTypes);
         var partial = 0;
         
         /*

@@ -1,4 +1,5 @@
 using ManagedEngineProj.Interop;
+using ManagedEngineProj.Utils;
 
 namespace ManagedEngineProj.Core.Linear;
 
@@ -14,8 +15,12 @@ public partial class LinearModule: IDisposable
     private IntPtr Handle { get; set; }
     public int FeatureIn { get; set; }
     public int FeatureOut { get; set; }
+    public DataType DataType { get; set; }
+    private Location Site { get; set; } = Location.Device;
+    private string Format { get; set; }
     
     private readonly LinearHandle _handle;
+    private readonly Services _services = new Services();
     
     private LinearModule(int fIn, int fOut, DataType dataType = DataType.Float32)
     {
@@ -24,6 +29,18 @@ public partial class LinearModule: IDisposable
         
         Handle =  LinearNative.Create_Linear(fIn, fOut, dataType);
         _handle = new LinearHandle(Handle, dataType);
+        DataType = dataType;
+        
+        var format = DataType switch
+        {
+            DataType.Float32 => "G9",
+            DataType.Float64 => "G17",
+            DataType.Int32 => "G",
+            DataType.Int64 => "G",
+            _ => throw new NotSupportedException()
+        };
+        
+        Format = format;
     }
 
     public static LinearModule Linear(int fIn, int fOut, DataType dataType = DataType.Float32)
