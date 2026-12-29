@@ -1,7 +1,8 @@
 ﻿using System;
 using ManagedEngineProj.Interop;
 using System.Runtime.InteropServices;
-using ManagedEngineProj.Core;
+using ManagedEngineProj.Core.Linear;
+using ManagedEngineProj.Core.Tensor;
 
 namespace ManagedEngineProj;
 
@@ -14,7 +15,10 @@ public static class Program
         using var tensor1 = Tensor.Ones([1, 2, 3], location: Location.Device);
         using var tensor2 = Tensor.Ones([1, 2, 3], location: Location.Device);
         using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
+
+        using var linear = LinearModule.Linear(2, 2);
         
-        Console.WriteLine(tensor1 + tensor2 * tensor3);
+        Console.WriteLine(tensor1);
+        Console.WriteLine(linear);
     }
 }

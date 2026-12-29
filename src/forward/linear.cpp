@@ -11,6 +11,12 @@ Linear<T>::Linear(const int feature_in, const int feature_out, const int seq_len
 {
     this->head_dim = feature_out / n_head;
     this->LinearParams(feature_in, feature_out);
+
+    /**
+     * Note:- I might be wrong but it looks like torch is inhereting something that already has this different paramaters like T.
+     * If you were to pass and initlize this T during the epoch run the it would create a bottleneck in the cudaMalloc()
+     * Its my understadning I am not an expert on these things but I do like to learn.
+     */
     weighted_sum_device = make_unique<Tensor<T>>(vector<int>{batch_size, seq_len, f_out}, device);
     multi_head_out_device = make_unique<Tensor<T>>(vector<int>{batch_size, seq_len, n_head, head_dim}, device);
 

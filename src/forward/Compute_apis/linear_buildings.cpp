@@ -5,105 +5,51 @@
 #ifndef CHARACTER_TRANSFORMER_LINEAR_BUILDINGS_HPP
 #define CHARACTER_TRANSFORMER_LINEAR_BUILDINGS_HPP
 #include "../linear.hpp"
+#include "Controlled_apis/foward/linear_api.h"
 
-
-extern "C"
-{
-    void* Linear_Create(
-            const int feature_in,
-            const int feature_out,
-            const int seq_len,
-            const int batch_size,
-            const int n_head,
-            const int debug,
-            const int device)
+namespace {
+    enum DataType
     {
-        return new Linear<float>(
-            feature_in,
-            feature_out,
-            seq_len,
-            batch_size,
-            n_head,
-            debug != 0,
-            static_cast<Location>(device)
-        );
+        Int32,
+        Int64,
+        Float32,
+        Float64,
+    };
+}
+
+extern "C" void* Create_Linear(const int fan_in, const int fan_out, const DataType data_type) {
+    if (data_type == Int32) {
+        return new LinearAPI<int>(fan_in, fan_out);
+    }else if (data_type == Int64) {
+        return new LinearAPI<long>(fan_in, fan_out);
+    }else if (data_type == Float32) {
+        return new LinearAPI<float>(fan_in, fan_out);
+    }else {
+        return new LinearAPI<double>(fan_in, fan_out);
+    }
+}
+
+extern "C" void Free_Linear(void* handle, const DataType dataType) {
+    if (handle == nullptr) {
+        return;
     }
 
-
-    void Linear_Destroy(void* handle)
-    {
-        delete static_cast<Linear<float>*>(handle);
+    if (dataType == Int32) {
+        delete static_cast<LinearAPI<int>*>(handle);
+        return;
+    }else if (dataType == Int64) {
+        delete static_cast<LinearAPI<long>*>(handle);
+        return;
+    } else if (dataType == Float32) {
+        delete static_cast<LinearAPI<float>*>(handle);
+        return;
+    }else if (dataType == Float64) {
+        delete static_cast<LinearAPI<double>*>(handle);
+        return;
+    }else {
+        throw std::runtime_error("Unknown data type; :( something wen't wrong.");
     }
 
-
-    float* Linear_ReshapeHead(void* handle)
-    {
-        return static_cast<Linear<float>*>(handle)->reshapeHead();
-    }
-
-    float* Linear_TransposeMiddle4DTensor(void* handle)
-    {
-        return static_cast<Linear<float>*>(handle)->transposeMiddle4DTensor();
-    }
-
-
-    float* Linear_GetBiasDevice(void* handle)
-    {
-        return static_cast<Linear<float>*>(handle)->getBiasDevice();
-    }
-
-
-    float* Linear_GetWeightDevice(void* handle)
-    {
-        return static_cast<Linear<float>*>(handle)->getWeightDevice();
-    }
-
-
-    float* Linear_GetMultiHeadedDevice(void* handle)
-    {
-        return static_cast<Linear<float>*>(handle)
-            ->getMultiHeadedDevice();
-    }
-
-
-    float* Linear_Forward(void* handle, float* val)
-    {
-        return static_cast<Linear<float>*>(handle)
-            ->forward(val);
-    }
-
-    void Linear_InitParams(void* handle, const int fan_in, const int fan_out)
-    {
-        static_cast<Linear<float>*>(handle)->LinearParams(fan_in, fan_out);
-    }
-
-
-    float* Linear_ReshapeHeadEx(void* handle, const int B, const int prompt_seq_len)
-    {
-        return static_cast<Linear<float>*>(handle)->reshapeHead(B, prompt_seq_len);
-    }
-
-    float* Linear_ForwardEx(void* handle, float* val, const int b, const int prompt_seq_len)
-    {
-        return static_cast<Linear<float>*>(handle)->forward(val, b, prompt_seq_len);
-    }
-
-
-    void Linear_TransposeKeyForAttnScore(void* handle, float* buffer_out_d)
-    {
-        static_cast<Linear<float>*>(handle)->transposeKeyForAttnScore(buffer_out_d);
-    }
-
-    float* Linear_TransposeMiddle4DTensorEx(void* handle, const int B, const int prompt_seq_len)
-    {
-        return static_cast<Linear<float>*>(handle)->transposeMiddle4DTensor(B, prompt_seq_len);
-    }
-
-    // Overloaded transpose key
-    void Linear_TransposeKeyForAttnScoreEx(void* handle, float* buffer_out_d, const int b, const int prompt_seq_len)
-    {
-        static_cast<Linear<float>*>(handle)->transposeKeyForAttnScore(buffer_out_d, b, prompt_seq_len);
-    }
 }
 
 #endif //CHARACTER_TRANSFORMER_LINEAR_BUILDINGS_HPP

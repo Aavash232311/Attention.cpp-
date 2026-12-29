@@ -68,6 +68,8 @@ set(ENGINE_SOURCES
         src/forward/Compute_apis/tensor_building.cpp
         src/forward/Compute_apis/Controllers/tensor_operations.cu
         src/forward/Compute_apis/api_helper.h
+        src/forward/Compute_apis/Controlled_apis/foward/linear_api.cpp
+        src/forward/Compute_apis/Controlled_apis/foward/linear_api.h
 )
 
 # Generate libengine.so

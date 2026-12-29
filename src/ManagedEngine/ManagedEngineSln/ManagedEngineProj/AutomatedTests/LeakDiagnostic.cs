@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using ManagedEngineProj.Core;
+using ManagedEngineProj.Core.Tensor;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
 

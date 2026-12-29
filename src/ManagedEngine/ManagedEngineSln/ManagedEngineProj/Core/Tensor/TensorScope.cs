@@ -1,4 +1,4 @@
-namespace ManagedEngineProj.Core;
+namespace ManagedEngineProj.Core.Tensor;
 
 
 

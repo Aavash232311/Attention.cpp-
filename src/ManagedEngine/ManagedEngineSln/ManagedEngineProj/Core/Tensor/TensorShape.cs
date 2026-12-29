@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using ManagedEngineProj.Interop;
 
-namespace ManagedEngineProj.Core;
+namespace ManagedEngineProj.Core.Tensor;
 
 public partial class Tensor
 {

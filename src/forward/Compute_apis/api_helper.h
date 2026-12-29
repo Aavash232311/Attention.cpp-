@@ -36,6 +36,8 @@ static void* copy_tensor_to_host(Tensor<T>* tensor) {
             return nullptr;
             }
     } else {
+        // if already in CPU then again it copies the new instance
+        // Note that. I am just marking it. I haven't thought much over here.
         std::memcpy(host, tensor->get(), bytes);
     }
 

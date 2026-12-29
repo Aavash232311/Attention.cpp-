@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace {
     enum DataType
     {

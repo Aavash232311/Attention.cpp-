@@ -1,11 +1,9 @@
-using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using ManagedEngineProj.Interop;
 using ManagedEngineProj.Utils;
-using Microsoft.Win32.SafeHandles;
-using System.Runtime.InteropServices;
 
-namespace ManagedEngineProj.Core;
+namespace ManagedEngineProj.Core.Tensor;
 
 
 public partial class Tensor : IDisposable
