@@ -15,14 +15,14 @@ public partial class LinearModule: IDisposable
     private IntPtr Handle { get; set; }
     public int FeatureIn { get; set; }
     public int FeatureOut { get; set; }
-    public DataType DataType { get; set; }
+    public FloatDataType DataType { get; set; }
     private Location Site { get; set; } = Location.Device;
     private string Format { get; set; }
     
     private readonly LinearHandle _handle;
     private readonly Services _services = new Services();
     
-    private LinearModule(int fIn, int fOut, DataType dataType = DataType.Float32)
+    private LinearModule(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
     {
         FeatureIn = fIn;
         FeatureOut = fOut;
@@ -31,19 +31,18 @@ public partial class LinearModule: IDisposable
         _handle = new LinearHandle(Handle, dataType);
         DataType = dataType;
         
+        // for this init of weight and bias. I want only two types of float 32 and 64.
         var format = DataType switch
         {
-            DataType.Float32 => "G9",
-            DataType.Float64 => "G17",
-            DataType.Int32 => "G",
-            DataType.Int64 => "G",
+            FloatDataType.Float32 => "G9",
+            FloatDataType.Float64 => "G17",
             _ => throw new NotSupportedException()
         };
         
         Format = format;
     }
 
-    public static LinearModule Linear(int fIn, int fOut, DataType dataType = DataType.Float32)
+    public static LinearModule Linear(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
     {
         return new LinearModule(fIn, fOut, dataType);
     }

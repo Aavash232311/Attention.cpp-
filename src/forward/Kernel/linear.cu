@@ -36,7 +36,7 @@ __global__ void WeightedSumKernel(
 __global__ void KaimingInitKernel(float *arr, curandState *state, int x, int y)
 {
 
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= x * y)
         return;
 
@@ -45,15 +45,26 @@ __global__ void KaimingInitKernel(float *arr, curandState *state, int x, int y)
     float std = 0.02f;                      // this is normal init change the name later. I noticed weights are larger so.
     arr[idx] = curand_normal(&local) * std; // local goes to pos 1
 
-    // That opreation from global memory to register is physcially copied
-    // back and fourh between the register and global memory
+    // That operation from global memory to register is physically copied
+    // back and fourth between the register and global memory
     state[idx] = local; // register -> global position 1, we need to write back the global because it is the only memory that survives after the Kernel ends.
     // if the each thread have different position on the global memory then why do we care about writing it back?
     // well the answer is if we using this KaimingInit again and the data is physically
 }
 
-// For token embeddings we did it on CPU because its initliized once the consturcotr is loaded for this we will be using the GPU
-// curand_init is expensive and for each thread our performance will drop significantly
+__global__ static void KaimingInitKernelDouble(double *arr, curandState *state, int x, int y)
+{
+
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= x * y)
+        return;
+    curandState local = state[idx];
+    constexpr float std = 0.02f;
+    arr[idx] = curand_normal(&local) * std;
+
+    state[idx] = local;
+}
+
 
 __global__ void SetUpRnd(curandState *state, unsigned long seed, int max_threads)
 {
@@ -72,17 +83,33 @@ extern "C"
     void KaimingInit(
         float *arr,
         curandState *state,
-        int x,
-        int y,
-        unsigned long seed)
+        const int x,
+        const int y,
+        const unsigned long seed)
     {
-        int total = x * y;
+        const int total = x * y;
         int threads = 256;
         int blocks = (total + threads - 1) / threads;
 
         SetUpRnd<<<blocks, threads>>>(state, seed, total);
         cudaDeviceSynchronize();
         KaimingInitKernel<<<blocks, threads>>>(arr, state, x, y);
+        cudaDeviceSynchronize();
+    }
+
+    void KaimingInitDouble(
+         double *arr,
+         curandState *state,
+         const int x,
+         const int y,
+         const unsigned long seed) {
+        const int total = x * y;
+        int threads = 256;
+        int blocks = (total + threads - 1) / threads;
+
+        SetUpRnd<<<blocks, threads>>>(state, seed, total);
+        cudaDeviceSynchronize();
+        KaimingInitKernelDouble<<<blocks, threads>>>(arr, state, x, y);
         cudaDeviceSynchronize();
     }
 

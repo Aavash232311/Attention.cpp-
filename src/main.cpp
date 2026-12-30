@@ -7,6 +7,7 @@
 #include "include/utils.hpp"
 #include "include/cache_out.hpp"
 #include "forward/interface.hpp"
+#include "forward/Compute_apis/Controlled_apis/foward/linear_api.h"
 #include "GPT_Structure /unordered_map.hpp"
 #include "include/data_loader.hpp"
 
@@ -106,6 +107,10 @@ int main()
     // utils->printFlatArray3D<float>(tensor->get(), 2, 3, 4, false, "device");
     // // // network.printMap();
 
+    // check mark init in the linear api works.
+    const auto linearAPI = make_unique<LinearAPI<float>>(8, 8);
+    const auto linearBias = std::move(linearAPI->getBias());
+    utils->printFlatArray1D(linearBias->get(), 8, "", "device");
 
     const auto end = std::chrono::high_resolution_clock::now();
     cudaDeviceSynchronize(); // CPU is waiting for the GPU to finish

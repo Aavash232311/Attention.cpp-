@@ -8,8 +8,11 @@
 #include <memory>
 #include <chrono>
 #include "linear_api.h"
+#include <cuda_runtime.h>
 #include "iostream"
 using namespace std;
+
+#include <curand_kernel.h>
 
 
 /*
@@ -21,8 +24,38 @@ using namespace std;
 
 template <typename T>
 LinearAPI<T>::LinearAPI(const int feature_in, const int feature_out): feature_in(feature_in), feature_out(feature_out) {
-    device_weight = make_unique<Tensor<T>>(vector<int>{feature_in, feature_out}, DEVICE);
-    device_bias = make_unique<Tensor<T>>(vector<int>{feature_out}, DEVICE);
+
+    // To improve the kernel performance this is pre-init and then used in the second kernel.
+    cudaMalloc(&d_state_weight, feature_in * feature_out * sizeof(curandState));
+    cudaMalloc(&d_state_bias, feature_out * sizeof(curandState));
+
+    device_weight = make_unique<Tensor<T>>(vector<int>{feature_in, feature_out}, DEVICE, Normal);
+    device_bias = make_unique<Tensor<T>>(vector<int>{feature_out}, DEVICE, Normal);
+
+    // making sure these seeds are different
+    const unsigned long seed_1 = static_cast<unsigned long>(
+        std::chrono::high_resolution_clock::now()
+            .time_since_epoch()
+            .count());
+
+    const unsigned long seed_2 = static_cast<unsigned long>(
+        std::chrono::high_resolution_clock::now()
+            .time_since_epoch()
+            .count());
+
+    // we need tow kernal launches here
+    if constexpr (std::is_same_v<T, float>) {
+        ::KaimingInit(device_weight->get(), d_state_weight,
+                      feature_in, feature_out, seed_1);
+
+        ::KaimingInit(device_bias->get(), d_state_bias, 1, feature_out, seed_2);
+
+    }else if (std::is_same_v<T, double>) {
+        ::KaimingInitDouble(device_weight->get(), d_state_weight,
+                  feature_in, feature_out, seed_1);
+        ::KaimingInitDouble(device_bias->get(), d_state_bias, 1, feature_out, seed_2);
+    }
+
 }
 
 
@@ -37,9 +70,5 @@ unique_ptr<Tensor<T>> &LinearAPI<T>::getWeight() {
 }
 
 
-
-
 template class LinearAPI<float>;
 template class LinearAPI<double>;
-template class LinearAPI<int32_t>;
-template class LinearAPI<int64_t>;

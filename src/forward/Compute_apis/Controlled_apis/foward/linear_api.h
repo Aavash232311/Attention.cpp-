@@ -2,11 +2,12 @@
 // Created by avash on 12/28/26.
 //
 
-#ifndef CHARACTER_TRANSFORMER_LINEAR_API_H
-#define CHARACTER_TRANSFORMER_LINEAR_API_H
+#pragma once
 
 #include "../../../../include/tensor.hpp"
 
+extern "C" void KaimingInit(float *arr, curandState *state, int x, int y, unsigned long seed);
+extern "C" void KaimingInitDouble(double *arr, curandState *state, int x, int y, unsigned long seed);
 
 using namespace std;
 
@@ -15,6 +16,9 @@ template <typename T>
 class LinearAPI {
     int feature_in;
     int feature_out;
+
+    curandState *d_state_weight{};
+    curandState *d_state_bias{};
 
     unique_ptr<Tensor<T>> device_bias;
     unique_ptr<Tensor<T>> device_weight;
@@ -25,4 +29,4 @@ public:
     unique_ptr<Tensor<T>>& getWeight();
     unique_ptr<Tensor<T>>& getBias();
 };
-#endif //CHARACTER_TRANSFORMER_LINEAR_API_H
+

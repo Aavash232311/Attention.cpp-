@@ -22,21 +22,22 @@ namespace {
         WEIGHT,
         BIAS
     };
+
+    enum float2P {
+        Float32_,
+        Float64_,
+    };
 }
 
-extern "C" void* Create_Linear(const int fan_in, const int fan_out, const DataType data_type) {
-    if (data_type == Int32) {
-        return new LinearAPI<int>(fan_in, fan_out);
-    }else if (data_type == Int64) {
-        return new LinearAPI<long>(fan_in, fan_out);
-    }else if (data_type == Float32) {
+extern "C" void* Create_Linear(const int fan_in, const int fan_out, const float2P data_type) {
+    if (data_type == Float32_) {
         return new LinearAPI<float>(fan_in, fan_out);
     }else {
         return new LinearAPI<double>(fan_in, fan_out);
     }
 }
 
-extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_type, const DataType data_type) {
+extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_type, const float2P data_type) {
     if (!(handle)) {
         return nullptr;
     }
@@ -48,40 +49,28 @@ extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_t
             default: throw std::runtime_error("Unknown operation type");
         }
     }();
-
-    if (data_type == Int32) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
-    }else if (data_type == Int64) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
-    }else if (data_type == Float32) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
-    }else if (data_type == Float64) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<int>*>(handle), pType);
+    if (data_type == Float32_) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<float>*>(handle), pType);
+    }else if (data_type == Float64_) {
+        return GetParameterWeightBiasLinear(static_cast<LinearAPI<double>*>(handle), pType);
     }else {
         throw runtime_error("Unknown data type :(");
     }
 
 }
 
-extern "C" void Free_Linear(void* handle, const DataType dataType) {
+extern "C" void Free_Linear(void* handle, const float2P dataType) {
     if (handle == nullptr) {
         return;
     }
-
-    if (dataType == Int32) {
-        delete static_cast<LinearAPI<int>*>(handle);
-        return;
-    }else if (dataType == Int64) {
-        delete static_cast<LinearAPI<long>*>(handle);
-        return;
-    } else if (dataType == Float32) {
+    if (dataType == Float32_) {
         delete static_cast<LinearAPI<float>*>(handle);
         return;
-    }else if (dataType == Float64) {
+    }else if (dataType == Float64_) {
         delete static_cast<LinearAPI<double>*>(handle);
         return;
     }else {
-        throw std::runtime_error("Unknown data type; :( something wen't wrong.");
+        throw std::runtime_error("Unknown data type; :( something went wrong.");
     }
 
 }

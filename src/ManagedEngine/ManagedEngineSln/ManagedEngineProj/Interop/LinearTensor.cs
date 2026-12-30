@@ -41,7 +41,6 @@ public enum OperationType {
     Divide
 };
 
-
 // safe handles for unmanaged cpu/gpu memory 
 // is ~Tensor() is not called then safe handle does the job
 /*

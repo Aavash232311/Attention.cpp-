@@ -21,10 +21,20 @@ public partial class LinearModule
         var tensor = LinearNative.GetLinearTensors(Handle, GetTensorType.Weight, DataType);
         var shape = new int[] {FeatureIn, FeatureOut};
         
-        var buffer = _services.GetTempBuffer(tensor, shape, DataType);
+        var buffer = _services.GetTempBuffer(tensor, shape, DataTypeBase());
+        
+        // this is a temp solution.
+        // but this should return a reference to the pointer object.
         _services.UnfoldTensor(shape, buffer, Format, Site);
         Console.WriteLine("\n");
         
+    }
+
+    private DataType DataTypeBase()
+    {
+        DataType dataType = DataType == FloatDataType.Float32 ? Interop.DataType.Float32 : Interop.DataType.Float64;
+        return dataType;
+
     }
 
     public void Bias()
@@ -32,7 +42,7 @@ public partial class LinearModule
         var tensor = LinearNative.GetLinearTensors(Handle, GetTensorType.Bias, DataType);
         var shape = new int[] {FeatureOut};
         
-        var buffer = _services.GetTempBuffer(tensor, shape, DataType);
+        var buffer = _services.GetTempBuffer(tensor, shape, DataTypeBase());
         _services.UnfoldTensor(shape, buffer, Format, Site);
     }
     

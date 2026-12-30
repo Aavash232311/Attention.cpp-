@@ -9,11 +9,18 @@ public enum GetTensorType {
     Bias
 };
 
+public enum FloatDataType
+{
+    Float32,
+    Float64,
+};
+
+
 internal sealed class LinearHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
-    private readonly DataType _dataType;
+    private readonly FloatDataType _dataType;
 
-    public LinearHandle(IntPtr handle, DataType dataType) : base(ownsHandle: true)
+    public LinearHandle(IntPtr handle, FloatDataType dataType) : base(ownsHandle: true)
     {
         _dataType = dataType;
         SetHandle(handle);
@@ -35,11 +42,11 @@ internal static class LinearNative
     private const string Lib = "libengine.so";
     
     [DllImport(Lib)]
-    internal static extern IntPtr Create_Linear(int featureIn, int featureOut, DataType dataType);
+    internal static extern IntPtr Create_Linear(int featureIn, int featureOut, FloatDataType dataType);
     
     [DllImport(Lib)]
-    internal static extern void Free_Linear(IntPtr handle, DataType dataType);
+    internal static extern void Free_Linear(IntPtr handle, FloatDataType dataType);
 
     [DllImport(Lib)] // Here the IntPtr is a tensor object.
-    internal static extern IntPtr GetLinearTensors(IntPtr handle, GetTensorType getTensorType, DataType dataType);
+    internal static extern IntPtr GetLinearTensors(IntPtr handle, GetTensorType getTensorType, FloatDataType dataType);
 }
