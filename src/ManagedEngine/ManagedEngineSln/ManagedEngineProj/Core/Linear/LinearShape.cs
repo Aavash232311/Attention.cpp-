@@ -43,6 +43,7 @@ public partial class LinearModule
         var shape = new int[] {FeatureOut};
         
         var buffer = _services.GetTempBuffer(tensor, shape, DataTypeBase());
+   
         _services.UnfoldTensor(shape, buffer, Format, Site);
     }
     
