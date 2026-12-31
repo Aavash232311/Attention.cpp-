@@ -8,6 +8,7 @@
 #include "../linear.hpp"
 #include "Controlled_apis/foward/linear_api.h"
 
+using namespace std;
 
 namespace {
     enum DataType
@@ -56,8 +57,8 @@ extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_t
     }else {
         throw runtime_error("Unknown data type :(");
     }
-
 }
+
 
 extern "C" void Free_Linear(void* handle, const float2P dataType) {
     if (handle == nullptr) {
@@ -71,6 +72,39 @@ extern "C" void Free_Linear(void* handle, const float2P dataType) {
         return;
     }else {
         throw std::runtime_error("Unknown data type; :( something went wrong.");
+    }
+}
+
+extern "C" void Forward_Linear(void* tensorHandle, void* linearHandle, const float2P dataType) {
+    // here we only support 32 and 64 float.
+
+    /*
+     * For example our tensor is of shape (B,T,C)
+     * Then the weighted sum resultant shape will be (B, T, feature_out)
+     */
+
+    if (dataType == Float32_) {
+        const auto linear = static_cast<LinearAPI<float>*>(linearHandle);
+        const auto tensor = static_cast<Tensor<float>*>(tensorHandle);
+
+        vector<int> resultantShape;
+
+        for (size_t i = 0; i < tensor->shape.size(); ++i) {
+            int shapeElement = tensor->shape[i];
+            if (i == tensor->shape.size() - 1) {
+                // if this is the last element
+                shapeElement = linear->feature_out;
+            }
+            resultantShape.push_back(shapeElement);
+        }
+        int N = AggShapeN(resultantShape);
+
+
+
+    }else if (dataType == Float64_) {
+
+    }else {
+        throw std::runtime_error("Unknown data type :(");
     }
 
 }

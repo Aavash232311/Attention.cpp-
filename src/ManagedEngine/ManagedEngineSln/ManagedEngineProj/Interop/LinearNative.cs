@@ -49,4 +49,7 @@ internal static class LinearNative
 
     [DllImport(Lib)] // Here the IntPtr is a tensor object.
     internal static extern IntPtr GetLinearTensors(IntPtr handle, GetTensorType getTensorType, FloatDataType dataType);
+    
+    [DllImport(Lib)]
+    internal static extern IntPtr Forward_Linear(IntPtr tensorHandle, IntPtr linearHandle, FloatDataType dataType);
 }

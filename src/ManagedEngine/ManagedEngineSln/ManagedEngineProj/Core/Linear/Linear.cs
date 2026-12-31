@@ -1,7 +1,9 @@
 using ManagedEngineProj.Interop;
+using ManagedEngineProj.Core.Tensor;
+namespace ManagedEngineProj.Core.Linear;
 using ManagedEngineProj.Utils;
 
-namespace ManagedEngineProj.Core.Linear;
+using ManagedEngineProj.Core.Tensor;
 
 /// <summary>
 /// We want this high level control to be more flexible than C++.
@@ -9,10 +11,9 @@ namespace ManagedEngineProj.Core.Linear;
 /// We try to wrap this in a class. Created if not created and re-use that memory buffer.
 /// I am seeing torch's approach for reference. Again, these design choices forces me to think. 
 /// </summary>
-
 public partial class LinearModule: IDisposable
 {
-    private IntPtr Handle { get; set; }
+    public IntPtr Handle { get; set; }
     public int FeatureIn { get; set; }
     public int FeatureOut { get; set; }
     public FloatDataType DataType { get; set; }
@@ -22,7 +23,25 @@ public partial class LinearModule: IDisposable
     private readonly LinearHandle _handle;
     private readonly Services _services = new Services();
     
-    private LinearModule(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
+    // Here we will pass in the tensor. 
+    // of which the last dimension of the tensor must equal the channel
+    // dimension because the bias will be added in each of element of the tensor.
+    // First implement the forward pass logic here then we will work on re-shapping
+    // in the tensor class not on the linear class
+    public void Forward(Tensor x)
+    {
+        var lastDimTensor = x.ShapeVector[^1];
+        if (lastDimTensor != FeatureOut)
+        {
+            throw new Exception("The tensor cannot be forwarded.");
+        }
+        // (B,T,C) is the shape of the tensor for example. 
+        // feature in, feature out are the two parameters we have. 
+        // (B, T, feature_out) is the dimension of the forward passed tensor
+        // buffer is initialized once here and then we re-use that logic.
+    }
+    
+    public LinearModule(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
     {
         FeatureIn = fIn;
         FeatureOut = fOut;
@@ -40,11 +59,6 @@ public partial class LinearModule: IDisposable
         };
         
         Format = format;
-    }
-
-    public static LinearModule Linear(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
-    {
-        return new LinearModule(fIn, fOut, dataType);
     }
     
     public void Dispose()

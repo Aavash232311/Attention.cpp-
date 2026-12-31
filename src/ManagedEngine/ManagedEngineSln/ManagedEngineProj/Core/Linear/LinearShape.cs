@@ -15,19 +15,11 @@ public partial class LinearModule
     }
     
 
-    public void Weight()
+    public Tensor Weight()
     {
-        // extract the tensor and then print it like the tensor we always printed.
         var tensor = LinearNative.GetLinearTensors(Handle, GetTensorType.Weight, DataType);
         var shape = new int[] {FeatureIn, FeatureOut};
-        
-        var buffer = _services.GetTempBuffer(tensor, shape, DataTypeBase());
-        
-        // this is a temp solution.
-        // but this should return a reference to the pointer object.
-        _services.UnfoldTensor(shape, buffer, Format, Site);
-        Console.WriteLine("\n");
-        
+        return new Tensor(tensor, location:Site, DataTypeBase(), shape);
     }
 
     private DataType DataTypeBase()
@@ -37,14 +29,11 @@ public partial class LinearModule
 
     }
 
-    public void Bias()
+    public Tensor Bias()
     {
         var tensor = LinearNative.GetLinearTensors(Handle, GetTensorType.Bias, DataType);
         var shape = new int[] {FeatureOut};
-        
-        var buffer = _services.GetTempBuffer(tensor, shape, DataTypeBase());
-   
-        _services.UnfoldTensor(shape, buffer, Format, Site);
+        return new Tensor(tensor, location:Site, DataTypeBase(), shape);
     }
     
 }

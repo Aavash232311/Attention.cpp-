@@ -16,8 +16,10 @@ public static class Program
         using var tensor2 = Tensor.Ones([1, 2, 3], location: Location.Device);
         using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
 
-        using var linear = LinearModule.Linear(8, 8);
-        linear.Weight();
-        linear.Bias();
+        using var linear = new LinearModule(4, 3);
+        linear.Forward(tensor1);
+        
+        
+        LinearNative.Forward_Linear(tensor1.Handle, linear.Handle, FloatDataType.Float32);
     }
 }

@@ -21,7 +21,6 @@ using namespace std;
  * Different design choices are there. So I am re-arranging some required
  * designs here. While trying to re-use maximum code as possible.
  */
-
 template <typename T>
 LinearAPI<T>::LinearAPI(const int feature_in, const int feature_out): feature_in(feature_in), feature_out(feature_out) {
 
@@ -68,6 +67,24 @@ template<typename T>
 unique_ptr<Tensor<T>> &LinearAPI<T>::getWeight() {
     return this->device_weight;
 }
+
+
+template<typename T>
+void LinearAPI<T>::AllocateResultantWeightedSum(const int N) {
+    if (weighted_sum_device != nullptr) return;
+    cudaMalloc((void **)&weighted_sum_device, N);
+
+    // if get's initialized only once if not initialized and the buffer gets reused.
+
+}
+
+
+
+// template <typename T>
+// float *LinearAPI<T>::forward(const float *val) const {
+//     // WeightedSum(val, device_weight->get(), device_bias->get(), weighted_sum_device->get(), batch_size * seq_len, f_in, f_out);
+//     return weighted_sum_device;
+// }
 
 
 template class LinearAPI<float>;

@@ -132,4 +132,11 @@ partial class Services
         
         return tempBuffer;
     }
+    
+    private bool CanReShape(int[] shape, int[] purposedShape)
+    {
+        var shapeElement = shape.Aggregate(1, (a, b) => a * b);
+        var purposedShapeElement = purposedShape.Aggregate(1, (a, b) => a * b);
+        return shapeElement == purposedShapeElement;
+    }
 }

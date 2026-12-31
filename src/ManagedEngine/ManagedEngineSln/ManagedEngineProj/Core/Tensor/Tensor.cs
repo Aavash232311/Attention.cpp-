@@ -18,7 +18,7 @@ public partial class Tensor : IDisposable
     public DataType DataTypes { get; protected set; }
     
 
-    private Tensor(IntPtr handle, Location location, DataType dataType, int[] shape)
+    public Tensor(IntPtr handle, Location location, DataType dataType, int[] shape)
     {
         Handle = handle;
         Site = location;

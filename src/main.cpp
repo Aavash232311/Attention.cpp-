@@ -108,9 +108,21 @@ int main()
     // // // network.printMap();
 
     // check mark init in the linear api works.
-    const auto linearAPI = make_unique<LinearAPI<float>>(8, 8);
-    const auto linearBias = std::move(linearAPI->getBias());
-    utils->printFlatArray1D(linearBias->get(), 8, "", "device");
+    const auto linear = make_unique<LinearAPI<float>>(8, 8);
+    const auto tensor = std::make_unique<Tensor<float>>(std::vector<int>{2, 3, 4}, DEVICE, Normal);
+
+    vector<int> resultantShape;
+
+    for (size_t i = 0; i < tensor->shape.size(); ++i) {
+        int shapeElement = tensor->shape[i];
+        if (i == tensor->shape.size() - 1) {
+            // if this is the last element
+            shapeElement = linear->feature_out;
+        }
+        resultantShape.push_back(shapeElement);
+        std::cout << shapeElement << ":" << i << std::endl;
+    }
+
 
     const auto end = std::chrono::high_resolution_clock::now();
     cudaDeviceSynchronize(); // CPU is waiting for the GPU to finish

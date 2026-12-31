@@ -23,6 +23,16 @@ extern "C" void AddDynamicKernelLong(const int64_t* a, const int64_t* b, int64_t
 
 extern "C" void* Tensor_Get(void* handle, int dataType);
 
+using namespace std;
+
+inline int AggShapeN(const vector<int> &shape) {
+    int N = 1;
+    for (const int i : shape) {
+        N *= i;
+    }
+
+    return N;
+}
 
 template <typename T>
 static void *GetParameterWeightBiasLinear(
