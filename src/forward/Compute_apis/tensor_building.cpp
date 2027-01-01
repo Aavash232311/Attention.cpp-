@@ -98,6 +98,47 @@ extern "C" void* Tensor_Get(void* handle, const int dataType) {
     }
 }
 
+template <typename T>
+static Tensor<T>* clone_tensor(const Tensor<T>* source) {
+    if (source == nullptr)
+        return nullptr;
+
+    auto* clone = new Tensor<T>(source->shape, source->location, InitType::Raw);
+    const size_t bytes = source->N * sizeof(T);
+
+    const cudaMemcpyKind kind = source->location == DEVICE ? cudaMemcpyDeviceToDevice: cudaMemcpyHostToHost;
+    if (const cudaError_t err = cudaMemcpy(clone->get(), source->get(), bytes, kind);
+        err != cudaSuccess) {
+        delete clone;
+        return nullptr;
+    }
+
+    return clone;
+}
+
+/*
+ * @note: In our case for example when we have tensor's inside of the linear.
+ * And out API needs to return that we clone it and return it.
+ * Remember the lifecycle of those tensor's depend the lifecycle of the linear object itself.
+ */
+extern "C" void* Tensor_Clone(const void* handle, const int dataType) {
+    if (handle == nullptr)
+        return nullptr;
+
+    switch (dataType) {
+        case Float32:
+            return clone_tensor(static_cast<const Tensor<float>*>(handle));
+        case Float64:
+            return clone_tensor(static_cast<const Tensor<double>*>(handle));
+        case Int32:
+            return clone_tensor(static_cast<const Tensor<int32_t>*>(handle));
+        case Int64:
+            return clone_tensor(static_cast<const Tensor<int64_t>*>(handle));
+        default:
+            return nullptr;
+    }
+}
+
 
 extern "C" void* Tensor_Init(const void *ptr, const int *shape, const int shapeOffset, int location, const DataType dataType) {
     if (!ptr || !shape || shapeOffset <= 0 || (location != HOST && location != DEVICE))

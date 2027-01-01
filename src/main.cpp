@@ -7,6 +7,7 @@
 #include "include/utils.hpp"
 #include "include/cache_out.hpp"
 #include "forward/interface.hpp"
+#include "forward/Compute_apis/api_helper.h"
 #include "forward/Compute_apis/Controlled_apis/foward/linear_api.h"
 #include "GPT_Structure /unordered_map.hpp"
 #include "include/data_loader.hpp"
@@ -122,6 +123,8 @@ int main()
         resultantShape.push_back(shapeElement);
         std::cout << shapeElement << ":" << i << std::endl;
     }
+
+
 
 
     const auto end = std::chrono::high_resolution_clock::now();

@@ -56,7 +56,7 @@ public partial class Tensor : IDisposable
     private Tensor(int[] shape, Location location = Location.Host, DataType dataType = DataType.Float32,
         InitType initType = InitType.Rand, float stdDev = 0.9f, float center = 0.0f)
     {
-        Handle = TensorNative.Tensor_Create(shape, shape.Length, location, initType, dataType, stdDev, center);
+       Handle = TensorNative.Tensor_Create(shape, shape.Length, location, initType, dataType, stdDev, center);
         Length = shape.Length;
         ShapeVector = shape;
         Site = location;

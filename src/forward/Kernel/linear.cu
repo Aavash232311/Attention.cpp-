@@ -33,6 +33,34 @@ __global__ void WeightedSumKernel(
     c[(rows * N) + cols] = sum + b[cols];
 }
 
+__global__ void WeightedSumKernelDouble(
+    const double *x,
+    const double *w, // Shape(M, K)
+    const double *b, // Shape(K, N)
+    double *c, // Shape(M, N)
+    const int M,
+    const int K,
+    const int N)
+{
+
+    const int rows = blockIdx.y * blockDim.y + threadIdx.y;
+    const int cols = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (rows >= M || cols >= N)
+        return;
+
+    float sum = 0.0f; // formula (row * width) + cols
+
+    for (int row_b = 0; row_b < K; ++row_b)
+    {
+        const float valA = x[(rows * K) + row_b];
+        const float valB = w[(row_b * N) + cols];
+        sum += valA * valB;
+    }
+
+    c[(rows * N) + cols] = sum + b[cols];
+}
+
 __global__ void KaimingInitKernel(float *arr, curandState *state, int x, int y)
 {
 
@@ -118,6 +146,24 @@ extern "C"
         float *w, // Shape(K, N)
         float *b, // Shape(N, )
         float *c, // Shape(M×N)
+        const int M,
+        const int K,
+        const int N)
+    {
+        dim3 block(16, 16);
+        dim3 grid((N + block.x - 1) / block.x,
+                  (M + block.y - 1) / block.y);
+
+        WeightedSumKernel<<<grid, block>>>(x, w, b, c, M, K, N);
+
+        cudaDeviceSynchronize();
+    }
+
+    void weightedSumDouble(
+        double *x, // Shape(M, K)
+        double *w, // Shape(K, N)
+        double *b, // Shape(N, )
+        double *c, // Shape(M×N)
         int M,
         int K,
         int N)
@@ -126,7 +172,7 @@ extern "C"
         dim3 grid((N + block.x - 1) / block.x,
                   (M + block.y - 1) / block.y);
 
-        WeightedSumKernel<<<grid, block>>>(x, w, b, c, M, K, N);
+        WeightedSumKernelDouble<<<grid, block>>>(x, w, b, c, M, K, N);
 
         cudaDeviceSynchronize();
     }

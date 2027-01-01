@@ -23,6 +23,9 @@ extern "C" void AddDynamicKernelLong(const int64_t* a, const int64_t* b, int64_t
 
 extern "C" void* Tensor_Get(void* handle, int dataType);
 
+extern "C" void* Tensor_Clone(const void* handle, int dataType);
+
+
 using namespace std;
 
 inline int AggShapeN(const vector<int> &shape) {
@@ -32,6 +35,41 @@ inline int AggShapeN(const vector<int> &shape) {
     }
 
     return N;
+}
+
+
+/**
+ * @class AllocationHelperForLinearResultantBugger
+ * @brief Allocates the resultant buffer for the linear projection
+ *  (B, T, feature_out) shape from the C++ API
+ *
+ * @param linear: Linear object
+ * @param tensor: Passed tensor object
+ *
+ * @note: Little bit like a isolated universe that can be accessed with a reference.
+ * But if this is initialized once then wont have to be initialized many many times as
+ * cudaMalloc() hurts the performance seriously.
+ *
+ * @warning The last shape of the for example (B, T, last_dim)
+ * should be equal to the feature out else this wont yell but simply fail.
+ * Bias term are added to each one of the feature.
+ */
+template <typename T>
+static void AllocationHelperForLinearResultantBugger(
+    LinearAPI<T>* linear,
+    Tensor<T>* tensor
+) {
+    vector<int> resultantShape;
+
+    for (size_t i = 0; i < tensor->shape.size(); ++i) {
+        int shapeElement = tensor->shape[i];
+        if (i == tensor->shape.size() - 1) {
+            // if this is the last element
+            shapeElement = linear->feature_out;
+        }
+        resultantShape.push_back(shapeElement);
+    }
+    linear->AllocateResultantWeightedSum(resultantShape);
 }
 
 template <typename T>
@@ -84,14 +122,7 @@ static bool CopyTensorData(
         return true;
     }
 
-    const cudaError_t err = cudaMemcpy(
-        tensor->get(),
-        ptr,
-        bytes,
-        cudaMemcpyHostToDevice
-    );
-
-    if (err != cudaSuccess) {
+    if (const cudaError_t err = cudaMemcpy(tensor->get(), ptr, bytes,cudaMemcpyHostToDevice); err != cudaSuccess) {
         return false;
     }
 

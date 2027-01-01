@@ -59,23 +59,70 @@ LinearAPI<T>::LinearAPI(const int feature_in, const int feature_out): feature_in
 
 
 template<typename T>
-unique_ptr<Tensor<T>> &LinearAPI<T>::getBias() {
-    return this->device_bias;
+Tensor<T>* LinearAPI<T>::getBias() {
+    return this->device_bias.get();
 }
 
 template<typename T>
-unique_ptr<Tensor<T>> &LinearAPI<T>::getWeight() {
-    return this->device_weight;
+Tensor<T>* LinearAPI<T>::getWeight() {
+    return device_weight.get();
 }
 
 
 template<typename T>
-void LinearAPI<T>::AllocateResultantWeightedSum(const int N) {
+void LinearAPI<T>::AllocateResultantWeightedSum(vector<int> shape) {
     if (weighted_sum_device != nullptr) return;
-    cudaMalloc((void **)&weighted_sum_device, N);
+
+
+    weighted_sum_device = make_unique<Tensor<T>>(shape, DEVICE, Normal);
 
     // if get's initialized only once if not initialized and the buffer gets reused.
 
+}
+
+template <typename T>
+Tensor<T>* LinearAPI<T>::forward(Tensor<T> *tensor)  {
+    /*
+     * It's a weird one. And I am not going to touch the Kernel.
+     * It's the least thing that I want to touch due to the complexity.
+     * Now that we want to do is extract the shape of the matrices according to the kernel's wrappers definition.
+     *
+     * Let us consider a linear function Z = Wx + b
+     *
+     * W and B are the weight and bias term initialized in the linear term
+     * Where W = (feature_in, feature_out)
+     * And B = (feature_out)
+     *
+     * ANd then we have the tensor for example of the shape (B,T,C)
+     * Then we need to extract few shapes from there to match the definition of the
+     * kernel launch itself.
+     */
+    int M = 0;
+    int N = 0;
+    int K = 0;
+
+    M = *(tensor->shape.rbegin());
+    N = *(tensor->shape.rbegin()) + 1;
+    K = feature_out;
+
+    if constexpr (std::is_same_v<T, float>) {
+        WeightedSum(tensor->get(), device_weight->get(), device_bias->get(), weighted_sum_device->get(), M * N, K, N);
+    } else if constexpr (std::is_same_v<T, double>) {
+        weightedSumDouble(tensor->get(), device_weight->get(), device_bias->get(), weighted_sum_device->get(), M * N, K, N);
+    }
+    // LinearAPI owns this result. The caller receives a non-owning Tensor pointer.
+    return weighted_sum_device.get();
+}
+
+// template <typename T>
+// double *LinearAPI<T>::forward(const double *val)  {
+//     weightedSumDouble(val, device_weight->get(), device_bias->get(), weighted_sum_device->get(), batch_size * seq_len, f_in, f_out);
+//     return weighted_sum_device;
+// }
+
+template<typename T>
+LinearAPI<T>::~LinearAPI() {
+    // since those tensors are unique pointers no need to free them
 }
 
 

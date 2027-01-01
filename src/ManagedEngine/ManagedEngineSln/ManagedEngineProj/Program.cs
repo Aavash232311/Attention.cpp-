@@ -16,10 +16,14 @@ public static class Program
         using var tensor2 = Tensor.Ones([1, 2, 3], location: Location.Device);
         using var tensor3 = Tensor.Ones([1, 2, 3], location: Location.Device);
 
-        using var linear = new LinearModule(4, 3);
-        linear.Forward(tensor1);
-        
-        
-        LinearNative.Forward_Linear(tensor1.Handle, linear.Handle, FloatDataType.Float32);
+        using var linear = new LinearModule(3, 3);
+        Console.WriteLine("Weight");
+        Console.WriteLine(linear.Weight());
+        Console.WriteLine("Bias");
+        Console.WriteLine(linear.Bias());
+        Console.WriteLine("tensor");
+        Console.WriteLine(tensor1);
+        Console.WriteLine("Weighted sum");
+        Console.WriteLine(linear.Forward(tensor1));
     }
 }

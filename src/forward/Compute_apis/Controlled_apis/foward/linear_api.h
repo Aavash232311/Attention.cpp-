@@ -9,6 +9,7 @@
 extern "C" void KaimingInit(float *arr, curandState *state, int x, int y, unsigned long seed);
 extern "C" void KaimingInitDouble(double *arr, curandState *state, int x, int y, unsigned long seed);
 extern "C" void WeightedSum(float *x, float *w, float *b, float *c, int M, int K, int N);
+extern "C" void weightedSumDouble(double *x, double *w, double *b, double *c, int M, int K, int N);
 
 using namespace std;
 
@@ -26,13 +27,17 @@ public:
     unique_ptr<Tensor<T>> device_bias;
     unique_ptr<Tensor<T>> device_weight;
 
-    T* weighted_sum_device = nullptr;
+    unique_ptr<Tensor<T>> weighted_sum_device = nullptr;
 
     LinearAPI(int feature_in, int feature_out);
 
-    unique_ptr<Tensor<T>>& getWeight();
-    unique_ptr<Tensor<T>>& getBias();
-    void AllocateResultantWeightedSum(int N);
+    Tensor<T>* getWeight();
+    Tensor<T>* getBias();
+    void AllocateResultantWeightedSum(vector<int> shape);
+
+    ~LinearAPI();
+
+    Tensor<T>* forward(Tensor<T> *tensor);
 
 
     // float *forward(const float *val) const;

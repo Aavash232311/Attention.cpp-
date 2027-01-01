@@ -8,6 +8,8 @@
 #include "../linear.hpp"
 #include "Controlled_apis/foward/linear_api.h"
 
+extern "C" void* Tensor_Clone(const void* handle, int dataType);
+
 using namespace std;
 
 namespace {
@@ -51,9 +53,13 @@ extern "C" void* GetLinearTensors(void *handle, const GetTensorType get_tensor_t
         }
     }();
     if (data_type == Float32_) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<float>*>(handle), pType);
+        const auto linearInstance = static_cast<LinearAPI<float>*>(handle);
+        const auto tensorInstance = Tensor_Clone(pType == "weight" ? linearInstance->getWeight(): linearInstance->getBias(), Float32);
+        return tensorInstance;
     }else if (data_type == Float64_) {
-        return GetParameterWeightBiasLinear(static_cast<LinearAPI<double>*>(handle), pType);
+        const auto linearInstance = static_cast<LinearAPI<double>*>(handle);
+        const auto tensorInstance = Tensor_Clone(pType == "weight" ? linearInstance->getWeight(): linearInstance->getBias(), Float32);
+        return tensorInstance;
     }else {
         throw runtime_error("Unknown data type :(");
     }
@@ -64,6 +70,9 @@ extern "C" void Free_Linear(void* handle, const float2P dataType) {
     if (handle == nullptr) {
         return;
     }
+
+    // here delete all the associated buffer as well.
+    // as far as I understand that cudaMalloc() also needs to be deleted when the class is deleted.
     if (dataType == Float32_) {
         delete static_cast<LinearAPI<float>*>(handle);
         return;
@@ -75,7 +84,7 @@ extern "C" void Free_Linear(void* handle, const float2P dataType) {
     }
 }
 
-extern "C" void Forward_Linear(void* tensorHandle, void* linearHandle, const float2P dataType) {
+extern "C" void* Forward_Linear(void* tensorHandle, void* linearHandle, const float2P dataType) {
     // here we only support 32 and 64 float.
 
     /*
@@ -83,26 +92,23 @@ extern "C" void Forward_Linear(void* tensorHandle, void* linearHandle, const flo
      * Then the weighted sum resultant shape will be (B, T, feature_out)
      */
 
+    if (tensorHandle == nullptr || linearHandle == nullptr) {
+        return nullptr;
+    }
+
     if (dataType == Float32_) {
-        const auto linear = static_cast<LinearAPI<float>*>(linearHandle);
-        const auto tensor = static_cast<Tensor<float>*>(tensorHandle);
+        auto* linear = static_cast<LinearAPI<float>*>(linearHandle);
+        auto* tensor = static_cast<Tensor<float>*>(tensorHandle);
+        AllocationHelperForLinearResultantBugger(linear, tensor);
 
-        vector<int> resultantShape;
-
-        for (size_t i = 0; i < tensor->shape.size(); ++i) {
-            int shapeElement = tensor->shape[i];
-            if (i == tensor->shape.size() - 1) {
-                // if this is the last element
-                shapeElement = linear->feature_out;
-            }
-            resultantShape.push_back(shapeElement);
-        }
-        int N = AggShapeN(resultantShape);
-
-
+        return Tensor_Clone(linear->forward(tensor), Float32);
 
     }else if (dataType == Float64_) {
+        auto* linear = static_cast<LinearAPI<double>*>(linearHandle);
+        auto* tensor = static_cast<Tensor<double>*>(tensorHandle);
+        AllocationHelperForLinearResultantBugger(linear, tensor);
 
+        return Tensor_Clone(linear->forward(tensor), Float64);
     }else {
         throw std::runtime_error("Unknown data type :(");
     }

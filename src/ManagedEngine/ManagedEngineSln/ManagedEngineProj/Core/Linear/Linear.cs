@@ -1,5 +1,4 @@
 using ManagedEngineProj.Interop;
-using ManagedEngineProj.Core.Tensor;
 namespace ManagedEngineProj.Core.Linear;
 using ManagedEngineProj.Utils;
 
@@ -28,17 +27,33 @@ public partial class LinearModule: IDisposable
     // dimension because the bias will be added in each of element of the tensor.
     // First implement the forward pass logic here then we will work on re-shapping
     // in the tensor class not on the linear class
-    public void Forward(Tensor x)
+    public Tensor Forward(Tensor x)
     {
         var lastDimTensor = x.ShapeVector[^1];
         if (lastDimTensor != FeatureOut)
         {
             throw new Exception("The tensor cannot be forwarded.");
         }
+        // Creates that weighted sum buffer. Example (B, T, feature_out)
+        var tensor = LinearNative.Forward_Linear(x.Handle, Handle, DataType);
         // (B,T,C) is the shape of the tensor for example. 
         // feature in, feature out are the two parameters we have. 
         // (B, T, feature_out) is the dimension of the forward passed tensor
         // buffer is initialized once here and then we re-use that logic.
+        
+        // Whatever (I know what I am doing sometime I need assistance) 
+        // In larger codebases even 3 line change can take time. 
+        
+        
+        x.ShapeVector[^1] = FeatureOut;
+        var shape = x.ShapeVector;
+        var outputType = DataType switch
+        {
+            FloatDataType.Float32 => Interop.DataType.Float32,
+            FloatDataType.Float64 => Interop.DataType.Float64,
+            _ => throw new NotSupportedException()
+        };
+        return new Tensor(tensor, location:Site, outputType, shape);
     }
     
     public LinearModule(int fIn, int fOut, FloatDataType dataType = FloatDataType.Float32)
