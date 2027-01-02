@@ -51,7 +51,7 @@ internal static class LinearNative
     internal static extern IntPtr GetLinearTensors(IntPtr handle, GetTensorType getTensorType, FloatDataType dataType);
     
     //*
-    // Since weighted sum is a tensor inside of a Linear object in the
+    // Since weighted sum is a tensor inside a Linear object in the
     // Mighty C++ language. And it's a unique pointer object
     // So when the Linear is destroyed in tensor is also destroyed. 
     // Now C#'s safe handle will treat this as an unsafe memory that needs to be freed.
